@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hisab Khata - ISP Manager</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#172033}
+    header{background:#123b32;color:white;padding:20px}
+    header h2{margin:0}
+    main{max-width:600px;margin:25px auto;padding:15px}
+    .card{background:white;padding:22px;border-radius:14px;margin-bottom:16px;box-shadow:0 3px 14px #0000000c}
+    h3{margin-top:0}
+    input{width:100%;padding:13px;margin:8px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+    button{width:100%;padding:13px;background:#167653;color:white;border:0;border-radius:8px;font-size:16px;margin-top:10px}
+    button.secondary{background:#334155}
+    .muted{color:#64748b;font-size:14px}
+    #app,#dashboard{display:none}
+    #message{padding:12px;color:#b42318}
+    .menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .menu div{background:#e7f5ef;padding:20px 10px;text-align:center;border-radius:10px;font-weight:bold}
+  </style>
+</head>
+<body>
+<header>
+  <h2>📒 Hisab Khata</h2>
+  <p>ISP Business Manager</p>
+</header>
+
+<main>
+  <div id="setup" class="card">
+    <h3>Supabase সংযোগ</h3>
+    <p class="muted">প্রথমে Supabase Project URL এবং Publishable/anon key বসাতে হবে।</p>
+    <input id="projectUrl" placeholder="Supabase Project URL">
+    <input id="publicKey" placeholder="Supabase Publishable / anon key">
+    <button onclick="connect()">সংযোগ করুন</button>
+  </div>
+
+  <div id="auth" class="card" style="display:none">
+    <h3>অ্যাকাউন্টে প্রবেশ</h3>
+    <input id="email" type="email" placeholder="আপনার Gmail">
+    <input id="password" type="password" placeholder="পাসওয়ার্ড">
+    <button onclick="signIn()">লগইন</button>
+    <button class="secondary" onclick="signUp()">নতুন অ্যাকাউন্ট খুলুন</button>
+    <p class="muted">নতুন অ্যাকাউন্ট খুললে ইমেইল যাচাই করতে হতে পারে।</p>
+  </div>
+
+  <div id="dashboard" class="card">
+    <h3>স্বাগতম!</h3>
+    <p id="userEmail" class="muted"></p>
+    <h3>আপনার ব্যবসা</h3>
+    <input id="businessName" placeholder="ব্যবসার নাম লিখুন">
+    <button onclick="createBusiness()">ব্যবসা তৈরি করুন</button>
+    <div id="businessList"></div>
+    <button class="secondary" onclick="logout()">লগআউট</button>
+  </div>
+
+  <div class="card">
+    <h3>আমাদের হিসাবের খাতা</h3>
+    <div class="menu">
+      <div>📦 মালামালের স্টক</div>
+      <div>👥 কাস্টমার</div>
+      <div>💰 আয়-ব্যয়</div>
+      <div>📊 লাভ-ক্ষতি</div>
+    </div>
+    <p class="muted">লগইন করার পর ব্যবসার হিসাবের সুবিধাগুলো চালু হবে।</p>
+  </div>
+
+  <div id="message"></div>
+</main>
+
+<script>
+let db = null;
+
+function msg(text) {
+  document.getElementById('message').textContent = text;
+}
+
+function connect() {
+  const url = document.getElementById('projectUrl').value.trim();
+  const key = document.getElementById('publicKey').value.trim();
+
+  if (!url || !key) {
+    msg('Project URL এবং Public key দুটোই লিখুন।');
+    return;
+  }
+
+  try {
+    db = supabase.createClient(url, key);
+    document.getElementById('setup').style.display = 'none';
+    document.getElementById('auth').style.display = 'block';
+    msg('Supabase প্রস্তুত। এখন লগইন করুন।');
+    checkSession();
+  } catch (e) {
+    msg('সংযোগ করা যায়নি: ' + e.message);
+  }
+}
+
+async function checkSession() {
+  const {data, error} = await db.auth.getSession();
+  if (error) return msg(error.message);
+  if (data.session) showDashboard(data.session.user);
+}
+
+async function signUp() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  if (!email || password.length < 6) return msg('সঠিক Gmail ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');
+
+  const {data, error} = await db.auth.signUp({email, password});
+  if (error) return msg(error.message);
+  msg(data.session ? 'অ্যাকাউন্ট তৈরি হয়েছে!' : 'অ্যাকাউন্ট তৈরি হয়েছে। Gmail চেক করে ইমেইল যাচাই করুন।');
+  if (data.session) showDashboard(data.user);
+}
+
+async function signIn() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const {data, error} = await db.auth.signInWithPassword({email, password});
+  if (error) return msg(error.message);
+  showDashboard(data.user);
+}
+
+function showDashboard(user) {
+  document.getElementById('auth').style.display = 'none';
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('userEmail').textContent = user.email;
+  loadBusinesses();
+}
+
+async function createBusiness() {
+  const name = document.getElementById('businessName').value.trim();
+  if (!name) return msg('ব্যবসার নাম লিখুন।');
+
+  const {data, error} = await db.rpc('create_business', {p_name:name});
+  if (error) return msg('ব্যবসা তৈরি হয়নি: ' + error.message);
+
+  document.getElementById('businessName').value = '';
+  msg('ব্যবসা তৈরি হয়েছে!');
+  loadBusinesses();
+}
+
+async function loadBusinesses() {
+  const {data, error} = await db.from('businesses').select('id,name,created_at').order('created_at');
+  if (error) return msg('ব্যবসার তালিকা লোড হয়নি: ' + error.message);
+
+  document.getElementById('businessList').innerHTML =
+    data.length
+      ? data.map(b => `<div class="card"><strong>${escapeHtml(b.name)}</strong><p class="muted">ব্যবসার হিসাবের জায়গা</p></div>`).join('')
+      : '<p class="muted">এখনো কোনো ব্যবসা তৈরি হয়নি।</p>';
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+async function logout() {
+  await db.auth.signOut();
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('auth').style.display = 'block';
+  msg('লগআউট হয়েছে।');
+}
+
+db && db.auth.onAuthStateChange((event, session) => {
+  if (session) showDashboard(session.user);
+});
+</script>
+</body>
+</html>
