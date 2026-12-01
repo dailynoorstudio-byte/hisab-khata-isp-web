@@ -25,6 +25,8 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .muted{color:#64748b;font-size:14px}
 .stat{background:#e7f5ef;padding:15px;border-radius:10px}
 .stat.warning{background:#fff1e8}
+.stat.inactive{background:#feecec}
+.stat.suspended{background:#fff4df}
 #app,#dashboard{display:none}
 #message{color:#b42318;padding:10px;white-space:pre-wrap}
 h3{margin-top:0}
@@ -33,6 +35,11 @@ h3{margin-top:0}
 .form-label{display:block;font-size:14px;font-weight:bold;margin-top:10px;color:#334155}
 .package-info{background:#e7f5ef;padding:12px;border-radius:9px;margin:8px 0;font-size:14px}
 .edit-banner{background:#fff7df;padding:12px;border-radius:9px;margin:10px 0;color:#854d0e}
+.status-badge{display:inline-block;padding:5px 10px;border-radius:20px;font-size:13px;font-weight:bold}
+.status-active{background:#dcfce7;color:#166534}
+.status-inactive{background:#fee2e2;color:#991b1b}
+.status-suspended{background:#fef3c7;color:#92400e}
+.status-control{background:#f8fafc;padding:10px;border-radius:9px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -84,6 +91,11 @@ h3{margin-top:0}
 <h3>ব্যবসার সারসংক্ষেপ</h3>
 <div class="stat">মোট পণ্য: <b id="totalItems">0</b></div><br>
 <div class="stat">মোট কাস্টমার: <b id="totalCustomers">0</b></div><br>
+
+<div class="stat">🟢 চালু সংযোগ: <b id="activeConnections">0</b></div><br>
+<div class="stat inactive">🔴 বন্ধ সংযোগ: <b id="inactiveConnections">0</b></div><br>
+<div class="stat suspended">🟠 স্থগিত সংযোগ: <b id="suspendedConnections">0</b></div><br>
+
 <div class="stat warning">গ্রাহকদের কাছে মোট বকেয়া: ৳<b id="totalDue">0</b></div><br>
 <div class="stat">মোট আয়: ৳<b id="totalIncome">0</b></div><br>
 <div class="stat">মোট খরচ: ৳<b id="totalExpense">0</b></div>
@@ -156,6 +168,13 @@ h3{margin-top:0}
 <label class="form-label">সংযোগ দেওয়ার তারিখ</label>
 <input id="connectionDate" type="date">
 
+<label class="form-label">সংযোগের অবস্থা</label>
+<select id="connectionStatus">
+<option value="active">🟢 Active - সংযোগ চালু</option>
+<option value="inactive">🔴 Inactive - সংযোগ বন্ধ</option>
+<option value="suspended">🟠 Suspended - সাময়িক স্থগিত</option>
+</select>
+
 <label class="form-label">অতিরিক্ত মন্তব্য</label>
 <textarea id="customerNote" placeholder="প্রয়োজনীয় কোনো তথ্য থাকলে লিখুন"></textarea>
 
@@ -218,12 +237,28 @@ const packages={
  'Moon':{speed:'300 Mbps',bill:3150}
 };
 
+const statusNames={
+ active:'Active - সংযোগ চালু',
+ inactive:'Inactive - সংযোগ বন্ধ',
+ suspended:'Suspended - সাময়িক স্থগিত'
+};
+
 function msg(t){$('message').textContent=t}
 
 function escapeHtml(s){
  return String(s??'').replace(/[&<>"']/g,c=>({
  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
  })[c]);
+}
+
+function statusBadge(status){
+ const s=['active','inactive','suspended'].includes(status)?status:'active';
+ const labels={
+  active:'🟢 Active',
+  inactive:'🔴 Inactive',
+  suspended:'🟠 Suspended'
+ };
+ return `<span class="status-badge status-${s}">${labels[s]}</span>`;
 }
 
 function packageChanged(){
@@ -265,6 +300,7 @@ function clearCustomerForm(){
  'billingDay','connectionDate','customerNote'
  ].forEach(id=>$(id).value='');
 
+ $('connectionStatus').value='active';
  $('packageInfo').style.display='none';
 }
 
@@ -393,7 +429,7 @@ async function deleteBusiness(id){
 
  if(answer===null)return;
  if(answer.trim()!==name)
-  return msg('ব্যবসার নাম মেলেনি। ডিলিট করা হয়নি।');
+  return msg('ব্যবসার নাম মেলেনি। ডিলিট করা হয়নি。');
 
  if(!confirm('আপনি কি সত্যিই এই ব্যবসাটি এবং এর সব হিসাব মুছতে চান?'))
   return;
@@ -528,9 +564,22 @@ async function loadCustomers(){
  if(error)return msg(error.message);
  customers=data;
 
- $('customerList').innerHTML=data.map(c=>
- `<div class="item">
+ $('customerList').innerHTML=data.map(c=>{
+ const status=c.connection_status||'active';
+
+ return `<div class="item">
  <b>${escapeHtml(c.name)}</b>
+ <p>সংযোগের অবস্থা: ${statusBadge(status)}</p>
+
+ <div class="status-control">
+ <label class="form-label">এখান থেকে সংযোগের অবস্থা পরিবর্তন করুন</label>
+ <select onchange="updateCustomerStatus('${c.id}',this.value)">
+ <option value="active" ${status==='active'?'selected':''}>🟢 Active - চালু</option>
+ <option value="inactive" ${status==='inactive'?'selected':''}>🔴 Inactive - বন্ধ</option>
+ <option value="suspended" ${status==='suspended'?'selected':''}>🟠 Suspended - স্থগিত</option>
+ </select>
+ </div>
+
  <p>মোবাইল: ${escapeHtml(c.phone||'নেই')}</p>
  <p>ঠিকানা: ${escapeHtml(c.address||'নেই')}</p>
  <p>প্যাকেজ: <b>${escapeHtml(c.package_name||'নির্ধারিত নয়')}</b></p>
@@ -547,8 +596,30 @@ async function loadCustomers(){
  <button class="small dark" onclick="receiveCustomerPayment('${c.id}')">টাকা জমা নিন</button>
  <button class="small" onclick="showCustomerPayments('${c.id}')">জমার ইতিহাস</button>
  <div id="payments-${c.id}"></div>
- </div>`
- ).join('')||'<p class="muted">কোনো কাস্টমার নেই।</p>';
+ </div>`;
+ }).join('')||'<p class="muted">কোনো কাস্টমার নেই।</p>';
+}
+
+/* সংযোগের অবস্থা আপডেট */
+
+async function updateCustomerStatus(id,status){
+ if(!['active','inactive','suspended'].includes(status))
+  return msg('সঠিক সংযোগের অবস্থা নির্বাচন করুন।');
+
+ const {error}=await db.from('customers')
+  .update({connection_status:status})
+  .eq('id',id)
+  .eq('business_id',currentBusiness.id);
+
+ if(error){
+  msg('সংযোগের অবস্থা পরিবর্তন হয়নি: '+error.message);
+  await loadCustomers();
+  return;
+ }
+
+ msg('গ্রাহকের সংযোগের অবস্থা পরিবর্তন হয়েছে: '+statusNames[status]);
+ await loadCustomers();
+ await refreshAll();
 }
 
 /* গ্রাহকের তথ্য এডিট ফর্মে আনা */
@@ -578,6 +649,7 @@ async function editCustomer(id){
  $('billingDay').value=c.billing_day??'';
  $('connectionDate').value=c.connection_date||'';
  $('customerNote').value=c.note||'';
+ $('connectionStatus').value=c.connection_status||'active';
 
  $('pppoeUsername').value=credential?.username||'';
  $('pppoePassword').value=credential?.password||'';
@@ -612,6 +684,7 @@ async function saveCustomer(){
  const monthlyBill=Number($('monthlyBill').value);
  const billingDay=$('billingDay').value?Number($('billingDay').value):null;
  const connectionDate=$('connectionDate').value||null;
+ const connectionStatus=$('connectionStatus').value;
 
  if(!name)return msg('গ্রাহকের নাম লিখুন।');
  if(!username)return msg('PPPoE Username দিন।');
@@ -622,6 +695,8 @@ async function saveCustomer(){
   return msg('সঠিক মাসিক বিল লিখুন।');
  if(billingDay!==null&&(!Number.isInteger(billingDay)||billingDay<1||billingDay>31))
   return msg('বিল দেওয়ার তারিখ ১ থেকে ৩১-এর মধ্যে দিন।');
+ if(!['active','inactive','suspended'].includes(connectionStatus))
+  return msg('সঠিক সংযোগের অবস্থা নির্বাচন করুন।');
 
  const button=$('addCustomerButton');
  button.disabled=true;
@@ -637,6 +712,7 @@ async function saveCustomer(){
    monthly_bill:monthlyBill,
    billing_day:billingDay,
    connection_date:connectionDate,
+   connection_status:connectionStatus,
    note:$('customerNote').value.trim()
   };
 
@@ -722,11 +798,7 @@ async function saveCustomer(){
   msg(e.message);
  }finally{
   button.disabled=false;
-  if(editingCustomerId){
-   button.textContent='পরিবর্তন সংরক্ষণ করুন';
-  }else{
-   button.textContent='গ্রাহক সংরক্ষণ করুন';
-  }
+  button.textContent=editingCustomerId?'পরিবর্তন সংরক্ষণ করুন':'গ্রাহক সংরক্ষণ করুন';
  }
 }
 
@@ -896,7 +968,7 @@ async function refreshAll(){
  const [a,b,c]=await Promise.all([
   db.from('inventory_items').select('id')
    .eq('business_id',currentBusiness.id),
-  db.from('customers').select('id,balance')
+  db.from('customers').select('id,balance,connection_status')
    .eq('business_id',currentBusiness.id),
   db.from('ledger_entries').select('entry_type,amount')
    .eq('business_id',currentBusiness.id)
@@ -913,8 +985,15 @@ async function refreshAll(){
 
  const due=b.data.reduce((s,x)=>s+Number(x.balance||0),0);
 
+ const active=b.data.filter(x=>(x.connection_status||'active')==='active').length;
+ const inactive=b.data.filter(x=>x.connection_status==='inactive').length;
+ const suspended=b.data.filter(x=>x.connection_status==='suspended').length;
+
  $('totalItems').textContent=a.data.length;
  $('totalCustomers').textContent=b.data.length;
+ $('activeConnections').textContent=active;
+ $('inactiveConnections').textContent=inactive;
+ $('suspendedConnections').textContent=suspended;
  $('totalDue').textContent=money(due);
  $('totalIncome').textContent=money(income);
  $('totalExpense').textContent=money(expense);
@@ -937,4 +1016,4 @@ window.addEventListener('load',()=>{
 });
 </script>
 </body>
- </html>
+       </html>
