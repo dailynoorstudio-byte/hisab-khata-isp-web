@@ -8,42 +8,61 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
-header{background:#123b32;color:white;padding:20px}
+header{background:#123b32;color:white;padding:18px}
 header h2{margin:0}
-main{max-width:750px;margin:auto;padding:15px}
+main{max-width:1100px;margin:auto;padding:14px}
 .card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 3px 12px #0001}
 input,select,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;background:white}
-textarea{min-height:75px;resize:vertical}
-button{border:0;border-radius:8px;padding:12px;background:#167653;color:white;font-size:15px;cursor:pointer;margin:5px 2px}
+textarea{min-height:75px}
+button{border:0;border-radius:8px;padding:11px 13px;background:#167653;color:white;font-size:14px;cursor:pointer;margin:4px 2px}
 button.dark{background:#334155}
 button.red{background:#b42318}
 button.small{padding:7px 10px;font-size:13px}
-button:disabled{opacity:.6;cursor:not-allowed}
-.nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.nav button{margin:0;min-height:48px}
-.item{border-bottom:1px solid #e2e8f0;padding:12px 0}
-.muted{color:#64748b;font-size:14px}
-.stat{background:#e7f5ef;padding:15px;border-radius:10px}
-.stat.warning{background:#fff1e8}
-.stat.inactive{background:#feecec}
-.stat.suspended{background:#fff4df}
+button:disabled{opacity:.6}
 #app,#dashboard{display:none}
 #message{color:#b42318;padding:10px;white-space:pre-wrap}
-h3{margin-top:0}
 .page{display:none}
-.history{background:#f8fafc;padding:10px;border-radius:8px;margin-top:8px}
+.nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.nav button{margin:0;min-height:45px}
+.item{border-bottom:1px solid #e2e8f0;padding:12px 0}
+.muted{color:#64748b;font-size:13px}
 .form-label{display:block;font-size:14px;font-weight:bold;margin-top:10px;color:#334155}
-.package-info{background:#e7f5ef;padding:12px;border-radius:9px;margin:8px 0;font-size:14px}
-.edit-banner{background:#fff7df;padding:12px;border-radius:9px;margin:10px 0;color:#854d0e}
-.status-badge{display:inline-block;padding:5px 10px;border-radius:20px;font-size:13px;font-weight:bold}
+.package-info{background:#e7f5ef;padding:12px;border-radius:9px;margin:8px 0}
+.edit-banner{background:#fff7df;padding:12px;border-radius:9px;margin:10px 0}
+.status-badge{display:inline-block;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold}
 .status-active{background:#dcfce7;color:#166534}
 .status-inactive{background:#fee2e2;color:#991b1b}
 .status-suspended{background:#fef3c7;color:#92400e}
-.status-control{background:#f8fafc;padding:10px;border-radius:9px;margin:10px 0}
-.bill-paid{background:#dcfce7;color:#166534}
-.bill-partial{background:#fef3c7;color:#92400e}
-.bill-unpaid{background:#fee2e2;color:#991b1b}
-.bill-badge{display:inline-block;padding:5px 10px;border-radius:20px;font-size:13px;font-weight:bold}
+.status-control,.history{background:#f8fafc;padding:10px;border-radius:9px;margin:10px 0}
+
+/* নতুন ড্যাশবোর্ড */
+.dash-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.dash-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.dash-tile{border-radius:9px;padding:17px;color:white;min-height:125px;cursor:pointer;position:relative;box-shadow:0 3px 9px #0002;transition:.15s}
+.dash-tile:active{transform:scale(.98)}
+.dash-tile h3{font-size:25px;margin:8px 0}
+.dash-tile p{font-size:13px;margin:5px 0}
+.dash-tile small{opacity:.9}
+.tile-blue{background:#0879e8}
+.tile-green{background:#20a653}
+.tile-navy{background:#1d238d}
+.tile-teal{background:#159c70}
+.tile-gold{background:#d5a900}
+.tile-purple{background:#7046b8}
+.tile-arrow{position:absolute;right:15px;bottom:12px;font-size:20px}
+.detail-box{background:#f8fafc;padding:14px;border-radius:10px;margin-top:15px}
+.detail-box h3{margin-top:0}
+.detail-row{padding:10px 0;border-bottom:1px solid #e2e8f0}
+.detail-row:last-child{border:0}
+.detail-close{float:right;background:#334155}
+@media(max-width:650px){
+ main{padding:9px}
+ .dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .dash-tile{padding:13px;min-height:115px}
+ .dash-tile h3{font-size:21px}
+ .card{padding:14px}
+}
+@media(max-width:360px){.dash-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -86,24 +105,78 @@ h3{margin-top:0}
 <button onclick="showPage('home')">🏠 ড্যাশবোর্ড</button>
 <button onclick="showPage('stock')">📦 মালামালের স্টক</button>
 <button onclick="showPage('customers')">👥 কাস্টমার</button>
-<button onclick="showPage('monthlyBills')">📅 মাসিক বিল</button>
 <button onclick="showPage('ledger')">💰 আয়-ব্যয়</button>
 <button onclick="showPage('report')">📊 লাভ-ক্ষতি</button>
 </div>
 </div>
 
+<!-- নতুন ড্যাশবোর্ড -->
 <div id="home" class="card page">
-<h3>ব্যবসার সারসংক্ষেপ</h3>
-<div class="stat">মোট পণ্য: <b id="totalItems">0</b></div><br>
-<div class="stat">মোট কাস্টমার: <b id="totalCustomers">0</b></div><br>
-<div class="stat">🟢 চালু সংযোগ: <b id="activeConnections">0</b></div><br>
-<div class="stat inactive">🔴 বন্ধ সংযোগ: <b id="inactiveConnections">0</b></div><br>
-<div class="stat suspended">🟠 স্থগিত সংযোগ: <b id="suspendedConnections">0</b></div><br>
-<div class="stat warning">গ্রাহকদের কাছে মোট বকেয়া: ৳<b id="totalDue">0</b></div><br>
-<div class="stat">মোট আয়: ৳<b id="totalIncome">0</b></div><br>
-<div class="stat">মোট খরচ: ৳<b id="totalExpense">0</b></div>
+<div class="dash-heading">
+<h3>📊 ব্যবসার ড্যাশবোর্ড</h3>
+<button class="small dark" onclick="refreshAll()">↻ রিফ্রেশ</button>
+</div>
+<p class="muted">নিচের যেকোনো কার্ডে ক্লিক করে বিস্তারিত দেখুন।</p>
+
+<div class="dash-grid">
+<div class="dash-tile tile-blue" onclick="openDashDetail('status')">
+<small>USER STATUS</small>
+<h3 id="activeConnections">0</h3>
+<p>চালু সংযোগ</p>
+<small id="onlineSummary">বন্ধ: 0 | স্থগিত: 0</small>
+<span class="tile-arrow">›</span>
 </div>
 
+<div class="dash-tile tile-green" onclick="openDashDetail('new')">
+<small>NEW USERS</small>
+<h3 id="newUsers">0</h3>
+<p>এই মাসে নতুন গ্রাহক</p>
+<small>নতুন সংযোগের হিসাব</small>
+<span class="tile-arrow">›</span>
+</div>
+
+<div class="dash-tile tile-navy" onclick="openDashDetail('collection')">
+<small>COLLECTION</small>
+<h3 id="todayCollection">৳0</h3>
+<p>আজকের জমা</p>
+<small id="monthCollection">এই মাস: ৳0</small>
+<span class="tile-arrow">›</span>
+</div>
+
+<div class="dash-tile tile-teal" onclick="openDashDetail('due')">
+<small>TOTAL DUE</small>
+<h3 id="totalDue">৳0</h3>
+<p>গ্রাহকদের কাছে মোট বকেয়া</p>
+<small>বকেয়া গ্রাহকদের তালিকা</small>
+<span class="tile-arrow">›</span>
+</div>
+
+<div class="dash-tile tile-gold" onclick="openDashDetail('stock')">
+<small>INVENTORY</small>
+<h3 id="totalItems">0</h3>
+<p>মোট পণ্য</p>
+<small>স্টকের বিস্তারিত</small>
+<span class="tile-arrow">›</span>
+</div>
+
+<div class="dash-tile tile-purple" onclick="openDashDetail('accounts')">
+<small>INCOME & EXPENSE</small>
+<h3 id="totalIncome">৳0</h3>
+<p>মোট আয়</p>
+<small id="expenseSummary">খরচ: ৳0</small>
+<span class="tile-arrow">›</span>
+</div>
+</div>
+
+<div id="dashDetail" class="detail-box" style="display:none">
+<button class="detail-close small" onclick="closeDashDetail()">বন্ধ করুন ✕</button>
+<div style="clear:both"></div>
+<h3 id="dashDetailTitle">বিস্তারিত</h3>
+<div id="dashDetailContent"></div>
+</div>
+</div>
+
+<!-- স্টক -->
 <div id="stock" class="card page">
 <h3>📦 মালামালের স্টক</h3>
 <input id="itemName" placeholder="পণ্যের নাম">
@@ -116,6 +189,7 @@ h3{margin-top:0}
 <div id="stockList"></div>
 </div>
 
+<!-- কাস্টমার -->
 <div id="customers" class="card page">
 <h3 id="customerFormTitle">👥 নতুন ইন্টারনেট গ্রাহক যোগ করুন</h3>
 <div id="editBanner" class="edit-banner" style="display:none">✏️ আপনি এখন গ্রাহকের তথ্য সম্পাদনা করছেন।</div>
@@ -168,6 +242,7 @@ h3{margin-top:0}
 </select>
 <label class="form-label">অতিরিক্ত মন্তব্য</label>
 <textarea id="customerNote" placeholder="প্রয়োজনীয় কোনো তথ্য থাকলে লিখুন"></textarea>
+
 <button id="addCustomerButton" onclick="saveCustomer()">গ্রাহক সংরক্ষণ করুন</button>
 <button id="cancelEditButton" class="dark" onclick="cancelCustomerEdit()" style="display:none">এডিট বাতিল করুন</button>
 <hr>
@@ -175,27 +250,7 @@ h3{margin-top:0}
 <div id="customerList"></div>
 </div>
 
-<!-- মাসিক বিল পেজ -->
-<div id="monthlyBills" class="card page">
-<h3>📅 মাসিক ইন্টারনেট বিল</h3>
-<p class="muted">নির্বাচিত মাসের Active গ্রাহকদের বিল তৈরি করুন। একই মাসের বিল দ্বিতীয়বার তৈরি হবে না।</p>
-<label class="form-label">বিলের মাস নির্বাচন করুন</label>
-<input id="billMonth" type="month">
-<button onclick="generateMonthlyBills()">📄 নির্বাচিত মাসের বিল তৈরি করুন</button>
-<div class="stat">মোট বিল: ৳<b id="monthTotal">0</b></div><br>
-<div class="stat">মোট জমা: ৳<b id="monthPaid">0</b></div><br>
-<div class="stat warning">মোট বকেয়া: ৳<b id="monthDue">0</b></div>
-<label class="form-label">বিলের অবস্থা অনুযায়ী দেখুন</label>
-<select id="billFilter" onchange="loadMonthlyBills()">
-<option value="all">সব বিল</option>
-<option value="unpaid">Unpaid - জমা হয়নি</option>
-<option value="partial">Partial - আংশিক জমা</option>
-<option value="paid">Paid - সম্পূর্ণ জমা</option>
-</select>
-<h3>গ্রাহকদের মাসিক বিলের তালিকা</h3>
-<div id="monthlyBillList"></div>
-</div>
-
+<!-- আয় ব্যয় -->
 <div id="ledger" class="card page">
 <h3>💰 আয়-ব্যয়ের হিসাব</h3>
 <select id="entryType">
@@ -209,6 +264,7 @@ h3{margin-top:0}
 <div id="ledgerList"></div>
 </div>
 
+<!-- রিপোর্ট -->
 <div id="report" class="card page">
 <h3>📊 লাভ-ক্ষতির রিপোর্ট</h3>
 <p>মোট আয়: ৳<b id="reportIncome">0</b></p>
@@ -223,28 +279,22 @@ h3{margin-top:0}
 </main>
 
 <script>
-let db=null;
-let currentUser=null;
-let currentBusiness=null;
-let items=[];
-let customers=[];
-let entries=[];
-let editingCustomerId=null;
-
+let db=null,currentUser=null,currentBusiness=null;
+let items=[],customers=[],entries=[],editingCustomerId=null;
 const $=id=>document.getElementById(id);
-const money=n=>Number(n||0).toLocaleString('en-IN');
+const money=n=>Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 
 const packages={
- 'Bronze':{speed:'30 Mbps',bill:525},
- 'Opal':{speed:'40 Mbps',bill:630},
- 'Pearl':{speed:'50 Mbps',bill:735},
- 'Platinum':{speed:'60 Mbps',bill:840},
- 'Gold':{speed:'100 Mbps',bill:1050},
- 'Diamond':{speed:'120 Mbps',bill:1260},
- 'Spinal':{speed:'160 Mbps',bill:1680},
+ Bronze:{speed:'30 Mbps',bill:525},
+ Opal:{speed:'40 Mbps',bill:630},
+ Pearl:{speed:'50 Mbps',bill:735},
+ Platinum:{speed:'60 Mbps',bill:840},
+ Gold:{speed:'100 Mbps',bill:1050},
+ Diamond:{speed:'120 Mbps',bill:1260},
+ Spinal:{speed:'160 Mbps',bill:1680},
  'Spinal +':{speed:'220 Mbps',bill:2100},
- 'Star':{speed:'250 Mbps',bill:2625},
- 'Moon':{speed:'300 Mbps',bill:3150}
+ Star:{speed:'250 Mbps',bill:2625},
+ Moon:{speed:'300 Mbps',bill:3150}
 };
 
 const statusNames={
@@ -254,22 +304,18 @@ const statusNames={
 };
 
 function msg(t){$('message').textContent=t}
-
 function escapeHtml(s){
  return String(s??'').replace(/[&<>"']/g,c=>({
  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
  })[c]);
 }
-
 function statusBadge(status){
  const s=['active','inactive','suspended'].includes(status)?status:'active';
  const labels={active:'🟢 Active',inactive:'🔴 Inactive',suspended:'🟠 Suspended'};
  return `<span class="status-badge status-${s}">${labels[s]}</span>`;
 }
-
 function packageChanged(){
- const name=$('packageName').value;
- const p=packages[name];
+ const name=$('packageName').value,p=packages[name];
  if(!p){
   $('packageInfo').style.display='none';
   $('packageSpeed').value='';
@@ -283,27 +329,11 @@ function packageChanged(){
  $('packageSpeed').value=p.speed;
  $('monthlyBill').value=p.bill;
 }
-
-function updatePackageInfo(){
- const name=$('packageName').value;
- const p=packages[name];
- if(!p){$('packageInfo').style.display='none';return;}
- $('packageInfo').style.display='block';
- $('selectedPackage').textContent=name;
- $('selectedSpeed').textContent=$('packageSpeed').value||p.speed;
- $('selectedBill').textContent=money($('monthlyBill').value||p.bill);
-}
-
 function clearCustomerForm(){
- [
- 'customerName','customerPhone','pppoeUsername','pppoePassword',
- 'customerAddress','packageName','packageSpeed','monthlyBill',
- 'billingDay','connectionDate','customerNote'
- ].forEach(id=>$(id).value='');
+ ['customerName','customerPhone','pppoeUsername','pppoePassword','customerAddress','packageName','packageSpeed','monthlyBill','billingDay','connectionDate','customerNote'].forEach(id=>$(id).value='');
  $('connectionStatus').value='active';
  $('packageInfo').style.display='none';
 }
-
 function cancelCustomerEdit(){
  editingCustomerId=null;
  clearCustomerForm();
@@ -312,13 +342,12 @@ function cancelCustomerEdit(){
  $('cancelEditButton').style.display='none';
  $('editBanner').style.display='none';
  $('pppoePassword').placeholder='ইন্টারনেট পাসওয়ার্ড';
- $('pppoePassword').required=true;
  msg('এডিট বাতিল করা হয়েছে।');
 }
 
+/* লগইন ও ব্যবসা */
 function connect(){
- const u=$('url').value.trim().replace(/\/+$/,'');
- const k=$('key').value.trim();
+ const u=$('url').value.trim().replace(/\/+$/,''),k=$('key').value.trim();
  if(!u||!k)return msg('Project URL ও Publishable Key দিন।');
  try{
   db=supabase.createClient(u,k);
@@ -328,162 +357,113 @@ function connect(){
   checkSession();
  }catch(e){msg(e.message)}
 }
-
 async function checkSession(){
  const {data,error}=await db.auth.getSession();
  if(error)return msg(error.message);
- if(data.session){
-  currentUser=data.session.user;
-  showDashboard();
- }else $('auth').style.display='block';
+ if(data.session){currentUser=data.session.user;showDashboard();}
+ else $('auth').style.display='block';
 }
-
 async function signUp(){
- const email=$('email').value.trim();
- const password=$('password').value;
+ const email=$('email').value.trim(),password=$('password').value;
  if(!email||password.length<6)return msg('Gmail ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');
  const {data,error}=await db.auth.signUp({email,password});
  if(error)return msg(error.message);
  if(data.session){currentUser=data.user;showDashboard();}
  else msg('অ্যাকাউন্ট তৈরি হয়েছে। Gmail যাচাই করে তারপর লগইন করুন।');
 }
-
 async function signIn(){
  const {data,error}=await db.auth.signInWithPassword({
   email:$('email').value.trim(),password:$('password').value
  });
  if(error)return msg(error.message);
- currentUser=data.user;
- showDashboard();
+ currentUser=data.user;showDashboard();
 }
-
 async function logout(){
  await db.auth.signOut();
- currentUser=null;
- currentBusiness=null;
- editingCustomerId=null;
- $('app').style.display='none';
- $('dashboard').style.display='none';
- $('auth').style.display='block';
+ currentUser=null;currentBusiness=null;editingCustomerId=null;
+ $('app').style.display='none';$('dashboard').style.display='none';$('auth').style.display='block';
  msg('লগআউট হয়েছে।');
 }
-
 async function showDashboard(){
- $('auth').style.display='none';
- $('setup').style.display='none';
- $('dashboard').style.display='block';
+ $('auth').style.display='none';$('setup').style.display='none';$('dashboard').style.display='block';
  $('userEmail').textContent=currentUser.email;
  await loadBusinesses();
 }
-
 async function loadBusinesses(){
  const {data,error}=await db.from('businesses').select('id,name,created_at').order('created_at');
  if(error)return msg('ব্যবসার তালিকা: '+error.message);
- const {data:members,error:memberError}=await db.from('business_members').select('business_id,role').eq('user_id',currentUser.id);
- if(memberError)return msg('ব্যবসার অনুমতি যাচাই হয়নি: '+memberError.message);
+ const {data:members,error:me}=await db.from('business_members').select('business_id,role').eq('user_id',currentUser.id);
+ if(me)return msg('ব্যবসার অনুমতি যাচাই হয়নি: '+me.message);
  $('businessList').innerHTML=data.map(b=>{
   const role=members.find(m=>m.business_id===b.id)?.role;
   return `<div class="item"><b>${escapeHtml(b.name)}</b><br>
   <button class="small" onclick="selectBusiness('${b.id}')">এই ব্যবসা খুলুন</button>
-  ${role==='owner'?`<button class="small red" onclick="deleteBusiness('${b.id}')">ব্যবসা ডিলিট</button>`:''}
-  </div>`;
+  ${role==='owner'?`<button class="small red" onclick="deleteBusiness('${b.id}')">ব্যবসা ডিলিট</button>`:''}</div>`;
  }).join('')||'<p class="muted">কোনো ব্যবসা নেই।</p>';
 }
-
 async function createBusiness(){
  const name=$('businessName').value.trim();
  if(!name)return msg('ব্যবসার নাম লিখুন।');
- const {data,error}=await db.rpc('create_business',{p_name:name});
+ const {error}=await db.rpc('create_business',{p_name:name});
  if(error)return msg(error.message);
- $('businessName').value='';
- msg('ব্যবসা তৈরি হয়েছে।');
- await loadBusinesses();
+ $('businessName').value='';msg('ব্যবসা তৈরি হয়েছে।');await loadBusinesses();
 }
-
 async function deleteBusiness(id){
- const {data,error:fetchError}=await db.from('businesses').select('name').eq('id',id).single();
- if(fetchError)return msg(fetchError.message);
- const name=data.name;
- const answer=prompt('সতর্কতা! এই ব্যবসার সব হিসাব মুছে যাবে।\nনিশ্চিত করতে ব্যবসার নামটি লিখুন:\n'+name);
+ const {data,error}=await db.from('businesses').select('name').eq('id',id).single();
+ if(error)return msg(error.message);
+ const answer=prompt('এই ব্যবসার সব হিসাব মুছে যাবে। নিশ্চিত করতে ব্যবসার নাম লিখুন:\n'+data.name);
  if(answer===null)return;
- if(answer.trim()!==name)return msg('ব্যবসার নাম মেলেনি। ডিলিট করা হয়নি।');
+ if(answer.trim()!==data.name)return msg('ব্যবসার নাম মেলেনি।');
  if(!confirm('আপনি কি সত্যিই এই ব্যবসাটি এবং এর সব হিসাব মুছতে চান?'))return;
- const {error}=await db.rpc('delete_business',{p_business_id:id});
- if(error)return msg('ডিলিট করা যায়নি: '+error.message);
- msg('ব্যবসাটি ডিলিট হয়েছে।');
- await loadBusinesses();
+ const {error:e}=await db.rpc('delete_business',{p_business_id:id});
+ if(e)return msg('ডিলিট করা যায়নি: '+e.message);
+ msg('ব্যবসাটি ডিলিট হয়েছে।');await loadBusinesses();
 }
-
 async function selectBusiness(id){
  const {data,error}=await db.from('businesses').select('id,name').eq('id',id).single();
  if(error)return msg(error.message);
  currentBusiness=data;
- $('dashboard').style.display='none';
- $('app').style.display='block';
+ $('dashboard').style.display='none';$('app').style.display='block';
  $('businessTitle').textContent=data.name;
- showPage('home');
- await refreshAll();
+ showPage('home');await refreshAll();
 }
-
 function backToBusinesses(){
- currentBusiness=null;
- editingCustomerId=null;
- $('app').style.display='none';
- $('dashboard').style.display='block';
- loadBusinesses();
+ currentBusiness=null;editingCustomerId=null;
+ $('app').style.display='none';$('dashboard').style.display='block';loadBusinesses();
 }
-
 function showPage(id){
  document.querySelectorAll('.page').forEach(p=>p.style.display='none');
  $(id).style.display='block';
  if(id==='stock')loadStock();
  if(id==='customers')loadCustomers();
  if(id==='ledger')loadLedger();
- if(id==='monthlyBills'){
-  if(!$('billMonth').value){
-   const now=new Date();
-   $('billMonth').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-  }
-  loadMonthlyBills();
- }
  if(id==='home'||id==='report')refreshAll();
 }
 
 /* স্টক */
-
 async function loadStock(){
  const {data,error}=await db.from('inventory_items').select('*').eq('business_id',currentBusiness.id).order('name');
  if(error)return msg(error.message);
  items=data;
- $('stockList').innerHTML=data.map(i=>
- `<div class="item"><b>${escapeHtml(i.name)}</b>
- <p>স্টক: ${money(i.quantity)} ${escapeHtml(i.unit||'')}</p>
+ $('stockList').innerHTML=data.map(i=>`<div class="item">
+ <b>${escapeHtml(i.name)}</b><p>স্টক: ${money(i.quantity)} ${escapeHtml(i.unit||'')}</p>
  <p>ক্রয়: ৳${money(i.purchase_price)} | বিক্রয়: ৳${money(i.selling_price)}</p>
  <button class="small" onclick="adjustStock('${i.id}',1)">স্টক বাড়ান +</button>
- <button class="small dark" onclick="adjustStock('${i.id}',-1)">স্টক কমান −</button></div>`
- ).join('')||'<p class="muted">কোনো পণ্য যোগ করা হয়নি।</p>';
+ <button class="small dark" onclick="adjustStock('${i.id}',-1)">স্টক কমান −</button>
+ </div>`).join('')||'<p class="muted">কোনো পণ্য যোগ করা হয়নি।</p>';
 }
-
 async function addItem(){
- const name=$('itemName').value.trim();
- const qty=Number($('itemQty').value);
- const buy=Number($('itemBuy').value||0);
- const sell=Number($('itemSell').value||0);
+ const name=$('itemName').value.trim(),qty=Number($('itemQty').value);
+ const buy=Number($('itemBuy').value||0),sell=Number($('itemSell').value||0);
  const unit=$('itemUnit').value.trim()||'pcs';
  if(!name||!Number.isFinite(qty)||qty<0||buy<0||sell<0)return msg('পণ্যের নাম ও সঠিক পরিমাণ/মূল্য দিন।');
- const {error}=await db.from('inventory_items').insert({
-  business_id:currentBusiness.id,name,quantity:qty,unit,purchase_price:buy,selling_price:sell
- });
+ const {error}=await db.from('inventory_items').insert({business_id:currentBusiness.id,name,quantity:qty,unit,purchase_price:buy,selling_price:sell});
  if(error)return msg(error.message);
  ['itemName','itemQty','itemUnit','itemBuy','itemSell'].forEach(id=>$(id).value='');
- msg('পণ্য যোগ হয়েছে।');
- await loadStock();
- await refreshAll();
+ msg('পণ্য যোগ হয়েছে।');await loadStock();await refreshAll();
 }
-
 async function adjustStock(id,direction){
- const found=items.find(x=>x.id===id);
- if(!found)return;
+ const found=items.find(x=>x.id===id);if(!found)return;
  const answer=prompt('কত পরিমাণ স্টক '+(direction>0?'বাড়াবেন?':'কমাবেন?'));
  if(answer===null)return;
  const qty=Number(answer);
@@ -493,17 +473,13 @@ async function adjustStock(id,direction){
  const {error}=await db.from('inventory_items').update({quantity:next}).eq('id',id).eq('business_id',currentBusiness.id);
  if(error)return msg(error.message);
  const movement=await db.from('stock_movements').insert({
-  business_id:currentBusiness.id,item_id:id,movement_type:direction>0?'in':'out',
-  quantity:qty,note:'ম্যানুয়াল স্টক পরিবর্তন'
+  business_id:currentBusiness.id,item_id:id,movement_type:direction>0?'in':'out',quantity:qty,note:'ম্যানুয়াল স্টক পরিবর্তন'
  });
  if(movement.error)return msg('স্টক বদলেছে, কিন্তু ইতিহাস সংরক্ষণ হয়নি: '+movement.error.message);
- msg('স্টক আপডেট হয়েছে।');
- await loadStock();
- await refreshAll();
+ msg('স্টক আপডেট হয়েছে।');await loadStock();await refreshAll();
 }
 
-/* গ্রাহক ও PPPoE */
-
+/* গ্রাহক */
 async function loadCustomers(){
  const {data,error}=await db.from('customers').select('*').eq('business_id',currentBusiness.id).order('created_at',{ascending:false});
  if(error)return msg(error.message);
@@ -511,10 +487,8 @@ async function loadCustomers(){
  $('customerList').innerHTML=data.map(c=>{
  const status=c.connection_status||'active';
  return `<div class="item">
- <b>${escapeHtml(c.name)}</b>
- <p>সংযোগের অবস্থা: ${statusBadge(status)}</p>
- <div class="status-control">
- <label class="form-label">এখান থেকে সংযোগের অবস্থা পরিবর্তন করুন</label>
+ <b>${escapeHtml(c.name)}</b><p>সংযোগের অবস্থা: ${statusBadge(status)}</p>
+ <div class="status-control"><label class="form-label">সংযোগের অবস্থা পরিবর্তন</label>
  <select onchange="updateCustomerStatus('${c.id}',this.value)">
  <option value="active" ${status==='active'?'selected':''}>🟢 Active - চালু</option>
  <option value="inactive" ${status==='inactive'?'selected':''}>🔴 Inactive - বন্ধ</option>
@@ -535,64 +509,45 @@ async function loadCustomers(){
  <button class="small" onclick="addCustomerDue('${c.id}')">বাকি যোগ করুন +</button>
  <button class="small dark" onclick="receiveCustomerPayment('${c.id}')">টাকা জমা নিন</button>
  <button class="small" onclick="showCustomerPayments('${c.id}')">জমার ইতিহাস</button>
- <div id="payments-${c.id}"></div>
- </div>`;
+ <div id="payments-${c.id}"></div></div>`;
  }).join('')||'<p class="muted">কোনো কাস্টমার নেই।</p>';
 }
-
 async function updateCustomerStatus(id,status){
  if(!['active','inactive','suspended'].includes(status))return msg('সঠিক সংযোগের অবস্থা নির্বাচন করুন।');
  const {error}=await db.from('customers').update({connection_status:status}).eq('id',id).eq('business_id',currentBusiness.id);
  if(error){msg('সংযোগের অবস্থা পরিবর্তন হয়নি: '+error.message);await loadCustomers();return;}
  msg('গ্রাহকের সংযোগের অবস্থা পরিবর্তন হয়েছে: '+statusNames[status]);
- await loadCustomers();
- await refreshAll();
+ await loadCustomers();await refreshAll();
 }
-
 async function editCustomer(id){
- const c=customers.find(x=>x.id===id);
- if(!c)return msg('গ্রাহক পাওয়া যায়নি।');
+ const c=customers.find(x=>x.id===id);if(!c)return msg('গ্রাহক পাওয়া যায়নি।');
  msg('গ্রাহকের তথ্য লোড হচ্ছে...');
  const {data:credential,error}=await db.from('customer_pppoe_credentials').select('username,password').eq('business_id',currentBusiness.id).eq('customer_id',id).maybeSingle();
  if(error)return msg('PPPoE তথ্য লোড হয়নি: '+error.message);
  editingCustomerId=id;
- $('customerName').value=c.name||'';
- $('customerPhone').value=c.phone||'';
- $('customerAddress').value=c.address||'';
- $('packageName').value=c.package_name||'';
- $('packageSpeed').value=c.package_speed||'';
- $('monthlyBill').value=c.monthly_bill??'';
- $('billingDay').value=c.billing_day??'';
- $('connectionDate').value=c.connection_date||'';
- $('customerNote').value=c.note||'';
- $('connectionStatus').value=c.connection_status||'active';
- $('pppoeUsername').value=credential?.username||'';
- $('pppoePassword').value=credential?.password||'';
+ $('customerName').value=c.name||'';$('customerPhone').value=c.phone||'';
+ $('customerAddress').value=c.address||'';$('packageName').value=c.package_name||'';
+ $('packageSpeed').value=c.package_speed||'';$('monthlyBill').value=c.monthly_bill??'';
+ $('billingDay').value=c.billing_day??'';$('connectionDate').value=c.connection_date||'';
+ $('customerNote').value=c.note||'';$('connectionStatus').value=c.connection_status||'active';
+ $('pppoeUsername').value=credential?.username||'';$('pppoePassword').value=credential?.password||'';
  if(c.package_name){
-  $('packageInfo').style.display='block';
-  $('selectedPackage').textContent=c.package_name;
-  $('selectedSpeed').textContent=c.package_speed||'';
-  $('selectedBill').textContent=money(c.monthly_bill);
+  $('packageInfo').style.display='block';$('selectedPackage').textContent=c.package_name;
+  $('selectedSpeed').textContent=c.package_speed||'';$('selectedBill').textContent=money(c.monthly_bill);
  }else $('packageInfo').style.display='none';
  $('customerFormTitle').textContent='✏️ গ্রাহকের তথ্য সম্পাদনা';
  $('addCustomerButton').textContent='পরিবর্তন সংরক্ষণ করুন';
- $('cancelEditButton').style.display='inline-block';
- $('editBanner').style.display='block';
+ $('cancelEditButton').style.display='inline-block';$('editBanner').style.display='block';
  $('pppoePassword').placeholder='নতুন পাসওয়ার্ড দিতে চাইলে লিখুন';
  $('customers').scrollIntoView({behavior:'smooth',block:'start'});
  msg('গ্রাহকের তথ্য এডিট করার জন্য প্রস্তুত।');
 }
-
 async function saveCustomer(){
- const name=$('customerName').value.trim();
- const username=$('pppoeUsername').value.trim();
- const pppoePass=$('pppoePassword').value;
- const packageName=$('packageName').value;
- const packageSpeed=$('packageSpeed').value;
- const monthlyBill=Number($('monthlyBill').value);
+ const name=$('customerName').value.trim(),username=$('pppoeUsername').value.trim();
+ const pppoePass=$('pppoePassword').value,packageName=$('packageName').value;
+ const packageSpeed=$('packageSpeed').value,monthlyBill=Number($('monthlyBill').value);
  const billingDay=$('billingDay').value?Number($('billingDay').value):null;
- const connectionDate=$('connectionDate').value||null;
- const connectionStatus=$('connectionStatus').value;
+ const connectionDate=$('connectionDate').value||null,connectionStatus=$('connectionStatus').value;
  if(!name)return msg('গ্রাহকের নাম লিখুন।');
  if(!username)return msg('PPPoE Username দিন।');
  if(!editingCustomerId&&!pppoePass)return msg('PPPoE Password দিন।');
@@ -600,19 +555,14 @@ async function saveCustomer(){
  if(!Number.isFinite(monthlyBill)||monthlyBill<0)return msg('সঠিক মাসিক বিল লিখুন।');
  if(billingDay!==null&&(!Number.isInteger(billingDay)||billingDay<1||billingDay>31))return msg('বিল দেওয়ার তারিখ ১ থেকে ৩১-এর মধ্যে দিন।');
  if(!['active','inactive','suspended'].includes(connectionStatus))return msg('সঠিক সংযোগের অবস্থা নির্বাচন করুন।');
-
- const button=$('addCustomerButton');
- button.disabled=true;
- button.textContent='সংরক্ষণ হচ্ছে...';
-
+ const button=$('addCustomerButton');button.disabled=true;button.textContent='সংরক্ষণ হচ্ছে...';
  try{
   const customerData={
    name,phone:$('customerPhone').value.trim(),address:$('customerAddress').value.trim(),
    package_name:packageName,package_speed:packageSpeed,monthly_bill:monthlyBill,
-   billing_day:billingDay,connection_date:connectionDate,
-   connection_status:connectionStatus,note:$('customerNote').value.trim()
+   billing_day:billingDay,connection_date:connectionDate,connection_status:connectionStatus,
+   note:$('customerNote').value.trim()
   };
-
   if(editingCustomerId){
    const id=editingCustomerId;
    const {error:updateError}=await db.from('customers').update(customerData).eq('id',id).eq('business_id',currentBusiness.id);
@@ -621,263 +571,180 @@ async function saveCustomer(){
    if(fetchCredentialError)throw new Error('PPPoE তথ্য যাচাই হয়নি: '+fetchCredentialError.message);
    const credentialData={business_id:currentBusiness.id,customer_id:id,username};
    if(pppoePass)credentialData.password=pppoePass;
-   let credentialResult;
-   if(oldCredential){
-    credentialResult=await db.from('customer_pppoe_credentials').update(credentialData).eq('business_id',currentBusiness.id).eq('customer_id',id);
-   }else{
+   let result;
+   if(oldCredential)result=await db.from('customer_pppoe_credentials').update(credentialData).eq('business_id',currentBusiness.id).eq('customer_id',id);
+   else{
     if(!pppoePass)throw new Error('আগের PPPoE তথ্য পাওয়া যায়নি। নতুন Password লিখুন।');
     credentialData.password=pppoePass;
-    credentialResult=await db.from('customer_pppoe_credentials').insert(credentialData);
+    result=await db.from('customer_pppoe_credentials').insert(credentialData);
    }
-   if(credentialResult.error)throw new Error('গ্রাহকের সাধারণ তথ্য আপডেট হয়েছে, কিন্তু PPPoE তথ্য আপডেট হয়নি: '+credentialResult.error.message);
-   msg('গ্রাহকের তথ্য সফলভাবে পরিবর্তন হয়েছে।');
-   cancelCustomerEdit();
+   if(result.error)throw new Error('সাধারণ তথ্য আপডেট হয়েছে, কিন্তু PPPoE তথ্য আপডেট হয়নি: '+result.error.message);
+   msg('গ্রাহকের তথ্য সফলভাবে পরিবর্তন হয়েছে।');cancelCustomerEdit();
   }else{
    const {data:customer,error}=await db.from('customers').insert({business_id:currentBusiness.id,...customerData}).select('id').single();
    if(error)throw new Error('গ্রাহক সংরক্ষণ হয়নি: '+error.message);
    const {error:credentialError}=await db.from('customer_pppoe_credentials').insert({
     business_id:currentBusiness.id,customer_id:customer.id,username,password:pppoePass
    });
-   if(credentialError)msg('গ্রাহক যোগ হয়েছে, কিন্তু PPPoE তথ্য সংরক্ষণ হয়নি। বিস্তারিত: '+credentialError.message);
+   if(credentialError)msg('গ্রাহক যোগ হয়েছে, কিন্তু PPPoE তথ্য সংরক্ষণ হয়নি: '+credentialError.message);
    else msg('গ্রাহক ও PPPoE তথ্য সফলভাবে সংরক্ষণ হয়েছে।');
    clearCustomerForm();
   }
-  await loadCustomers();
-  await refreshAll();
+  await loadCustomers();await refreshAll();
  }catch(e){msg(e.message);}
  finally{
   button.disabled=false;
   button.textContent=editingCustomerId?'পরিবর্তন সংরক্ষণ করুন':'গ্রাহক সংরক্ষণ করুন';
  }
 }
-
 async function showCustomerPPPoE(id){
- const box=$('pppoe-'+id);
- if(!box)return;
+ const box=$('pppoe-'+id);if(!box)return;
  box.innerHTML='<p class="muted">PPPoE তথ্য লোড হচ্ছে...</p>';
  const {data,error}=await db.from('customer_pppoe_credentials').select('username,password').eq('business_id',currentBusiness.id).eq('customer_id',id).single();
- if(error){box.textContent='PPPoE তথ্য পাওয়া যায়নি। Owner/Manager অনুমতি প্রয়োজন হতে পারে। '+error.message;return;}
+ if(error){box.textContent='PPPoE তথ্য পাওয়া যায়নি। '+error.message;return;}
  const inputId='pppoe-pass-'+id;
- box.innerHTML=`<div class="history"><b>PPPoE তথ্য</b>
- <p>Username: <b>${escapeHtml(data.username)}</b></p><p>Password:</p>
- <input id="${inputId}" type="password" readonly value="${escapeHtml(data.password)}">
- <button class="small dark" onclick="togglePPPoE('${inputId}')">পাসওয়ার্ড দেখুন/লুকান</button></div>`;
+ box.innerHTML=`<div class="history"><b>PPPoE তথ্য</b><p>Username: <b>${escapeHtml(data.username)}</b></p><p>Password:</p><input id="${inputId}" type="password" readonly value="${escapeHtml(data.password)}"><button class="small dark" onclick="togglePPPoE('${inputId}')">পাসওয়ার্ড দেখুন/লুকান</button></div>`;
 }
-
-function togglePPPoE(id){
- const field=$(id);
- if(field)field.type=field.type==='password'?'text':'password';
-}
-
+function togglePPPoE(id){const field=$(id);if(field)field.type=field.type==='password'?'text':'password';}
 async function addCustomerDue(id){
- const c=customers.find(x=>x.id===id);
- if(!c)return;
- const answer=prompt('কত টাকা বাকি যোগ করবেন?');
- if(answer===null)return;
+ const c=customers.find(x=>x.id===id);if(!c)return;
+ const answer=prompt('কত টাকা বাকি যোগ করবেন?');if(answer===null)return;
  const amount=Number(answer);
  if(!Number.isFinite(amount)||amount<=0)return msg('সঠিক টাকার পরিমাণ লিখুন।');
  const {error}=await db.from('customers').update({balance:Number(c.balance||0)+amount}).eq('id',id).eq('business_id',currentBusiness.id);
  if(error)return msg('বাকি যোগ হয়নি: '+error.message);
- msg('গ্রাহকের বাকি যোগ হয়েছে।');
- await loadCustomers();
- await refreshAll();
+ msg('গ্রাহকের বাকি যোগ হয়েছে।');await loadCustomers();await refreshAll();
 }
-
 async function receiveCustomerPayment(id){
- const c=customers.find(x=>x.id===id);
- if(!c)return;
- const due=Number(c.balance||0);
- if(due<=0)return msg('এই গ্রাহকের কোনো বকেয়া নেই।');
- const answer=prompt('কত টাকা জমা নিয়েছেন?');
- if(answer===null)return;
+ const c=customers.find(x=>x.id===id);if(!c)return;
+ const due=Number(c.balance||0);if(due<=0)return msg('এই গ্রাহকের কোনো বকেয়া নেই।');
+ const answer=prompt('কত টাকা জমা নিয়েছেন?');if(answer===null)return;
  const amount=Number(answer);
  if(!Number.isFinite(amount)||amount<=0)return msg('সঠিক টাকার পরিমাণ লিখুন।');
  if(amount>due)return msg('জমার পরিমাণ বকেয়ার চেয়ে বেশি হতে পারবে না।');
- const note=prompt('জমার বিবরণ লিখুন (ইচ্ছা হলে ফাঁকা রাখুন):');
- if(note===null)return;
+ const note=prompt('জমার বিবরণ লিখুন (ইচ্ছা হলে ফাঁকা রাখুন):');if(note===null)return;
  const {error}=await db.rpc('record_customer_payment',{p_customer_id:id,p_amount:amount,p_note:note.trim()||null});
  if(error)return msg('জমা সংরক্ষণ হয়নি: '+error.message);
- msg('টাকা জমা সফলভাবে সংরক্ষণ হয়েছে।');
- await loadCustomers();
- await refreshAll();
+ msg('টাকা জমা সফলভাবে সংরক্ষণ হয়েছে।');await loadCustomers();await refreshAll();
 }
-
 async function showCustomerPayments(id){
- const box=$('payments-'+id);
- if(!box)return;
+ const box=$('payments-'+id);if(!box)return;
  box.innerHTML='<p class="muted">ইতিহাস লোড হচ্ছে...</p>';
  const {data,error}=await db.from('customer_payments').select('*').eq('business_id',currentBusiness.id).eq('customer_id',id).order('created_at',{ascending:false});
  if(error){box.textContent='ইতিহাস পাওয়া যায়নি: '+error.message;return;}
  box.innerHTML='<div class="history"><b>টাকা জমার ইতিহাস</b>'+
- (data.length?data.map(p=>`<div class="item"><b>জমা: ৳${money(p.amount)}</b>
- <p>${escapeHtml(p.note||'বিবরণ নেই')}</p>
- <p class="muted">${new Date(p.created_at).toLocaleString('bn-BD')}</p></div>`).join(''):'<p class="muted">এখনো কোনো জমা নেই।</p>')+'</div>';
-}
-
-/* মাসিক বিল ম্যানেজমেন্ট */
-
-function getSelectedBillingMonth(){
- const value=$('billMonth').value;
- return value?value+'-01':null;
-}
-
-async function generateMonthlyBills(){
- const month=getSelectedBillingMonth();
- if(!month)return msg('প্রথমে বিলের মাস নির্বাচন করুন।');
- if(!confirm(month.substring(0,7)+' মাসের Active গ্রাহকদের বিল তৈরি করবেন?'))return;
-
- const button=document.querySelector('#monthlyBills button');
- button.disabled=true;
- button.textContent='বিল তৈরি হচ্ছে...';
-
- try{
-  const {data,error}=await db.rpc('generate_monthly_bills',{
-   p_business_id:currentBusiness.id,p_billing_month:month
-  });
-  if(error)throw error;
-  msg(Number(data)+' জন গ্রাহকের নতুন মাসিক বিল তৈরি হয়েছে।');
-  await loadMonthlyBills();
-  await refreshAll();
- }catch(e){msg('বিল তৈরি হয়নি: '+e.message);}
- finally{
-  button.disabled=false;
-  button.textContent='📄 নির্বাচিত মাসের বিল তৈরি করুন';
- }
-}
-
-async function loadMonthlyBills(){
- const month=getSelectedBillingMonth();
- if(!month)return;
-
- const filter=$('billFilter').value;
- let query=db.from('monthly_bills')
-  .select('*,customers(name,phone)')
-  .eq('business_id',currentBusiness.id)
-  .eq('billing_month',month)
-  .order('created_at',{ascending:false});
-
- if(filter!=='all')query=query.eq('status',filter);
-
- const {data,error}=await query;
- if(error)return msg('মাসিক বিল লোড হয়নি: '+error.message);
-
- const {data:allBills,error:allError}=await db.from('monthly_bills')
-  .select('bill_amount,paid_amount')
-  .eq('business_id',currentBusiness.id)
-  .eq('billing_month',month);
-
- if(allError)return msg(allError.message);
-
- const total=allBills.reduce((s,b)=>s+Number(b.bill_amount||0),0);
- const paid=allBills.reduce((s,b)=>s+Number(b.paid_amount||0),0);
- $('monthTotal').textContent=money(total);
- $('monthPaid').textContent=money(paid);
- $('monthDue').textContent=money(total-paid);
-
- $('monthlyBillList').innerHTML=data.map(b=>{
-  const customer=b.customers||{};
-  const remaining=Number(b.bill_amount)-Number(b.paid_amount);
-  const statusText={unpaid:'🔴 Unpaid',partial:'🟠 Partial',paid:'🟢 Paid'};
-  const statusClass={unpaid:'bill-unpaid',partial:'bill-partial',paid:'bill-paid'};
-  return `<div class="item">
-   <b>${escapeHtml(customer.name||'অজানা গ্রাহক')}</b>
-   <p>মোবাইল: ${escapeHtml(customer.phone||'নেই')}</p>
-   <p>বিলের মাস: ${escapeHtml(String(b.billing_month).substring(0,7))}</p>
-   <p>মোট বিল: ৳${money(b.bill_amount)}</p>
-   <p>জমা: ৳${money(b.paid_amount)}</p>
-   <p><b>বাকি: ৳${money(remaining)}</b></p>
-   <p><span class="bill-badge ${statusClass[b.status]||''}">${statusText[b.status]||b.status}</span></p>
-   ${remaining>0?`<button class="small" onclick="payMonthlyBill('${b.id}',${remaining})">💵 বিলের টাকা জমা নিন</button>`:''}
-  </div>`;
- }).join('')||'<p class="muted">এই মাসে কোনো বিল পাওয়া যায়নি।</p>';
-}
-
-async function payMonthlyBill(id,remaining){
- const answer=prompt('কত টাকা জমা নিয়েছেন?\nবর্তমান বাকি: ৳'+money(remaining));
- if(answer===null)return;
- const amount=Number(answer);
- if(!Number.isFinite(amount)||amount<=0)return msg('সঠিক টাকার পরিমাণ লিখুন।');
- if(amount>remaining)return msg('জমার পরিমাণ বকেয়ার চেয়ে বেশি হতে পারবে না।');
- const note=prompt('জমার বিবরণ লিখুন (ইচ্ছা হলে ফাঁকা রাখুন):');
- if(note===null)return;
-
- const {error}=await db.rpc('record_monthly_bill_payment',{
-  p_bill_id:id,p_amount:amount,p_note:note.trim()||null
- });
- if(error)return msg('টাকা জমা হয়নি: '+error.message);
-
- msg('মাসিক বিলের টাকা সফলভাবে জমা হয়েছে।');
- await loadMonthlyBills();
- await loadCustomers();
- await refreshAll();
+ (data.length?data.map(p=>`<div class="item"><b>জমা: ৳${money(p.amount)}</b><p>${escapeHtml(p.note||'বিবরণ নেই')}</p><p class="muted">${new Date(p.created_at).toLocaleString('bn-BD')}</p></div>`).join(''):'<p class="muted">এখনো কোনো জমা নেই।</p>')+'</div>';
 }
 
 /* আয়-ব্যয় */
-
 async function loadLedger(){
  const {data,error}=await db.from('ledger_entries').select('*').eq('business_id',currentBusiness.id).order('created_at',{ascending:false});
- if(error)return msg(error.message);
- entries=data;
- $('ledgerList').innerHTML=data.map(e=>
- `<div class="item"><b>${e.entry_type==='income'?'আয়':'ব্যয়'}</b>
- <p>৳${money(e.amount)} — ${escapeHtml(e.description||'বিবরণ নেই')}</p>
- <p class="muted">${new Date(e.created_at).toLocaleString('bn-BD')}</p></div>`
- ).join('')||'<p class="muted">কোনো লেনদেন নেই।</p>';
+ if(error)return msg(error.message);entries=data;
+ $('ledgerList').innerHTML=data.map(e=>`<div class="item"><b>${e.entry_type==='income'?'আয়':'ব্যয়'}</b><p>৳${money(e.amount)} — ${escapeHtml(e.description||'বিবরণ নেই')}</p><p class="muted">${new Date(e.created_at).toLocaleString('bn-BD')}</p></div>`).join('')||'<p class="muted">কোনো লেনদেন নেই।</p>';
 }
-
 async function addEntry(){
- const amount=Number($('entryAmount').value);
- const type=$('entryType').value;
- const description=$('entryDescription').value.trim();
+ const amount=Number($('entryAmount').value),type=$('entryType').value,description=$('entryDescription').value.trim();
  if(!Number.isFinite(amount)||amount<=0)return msg('সঠিক টাকার পরিমাণ দিন।');
- const {error}=await db.from('ledger_entries').insert({
-  business_id:currentBusiness.id,entry_type:type,amount,description
- });
+ const {error}=await db.from('ledger_entries').insert({business_id:currentBusiness.id,entry_type:type,amount,description});
  if(error)return msg(error.message);
- $('entryAmount').value='';
- $('entryDescription').value='';
- msg('হিসাব সংরক্ষণ হয়েছে।');
- await loadLedger();
- await refreshAll();
+ $('entryAmount').value='';$('entryDescription').value='';
+ msg('হিসাব সংরক্ষণ হয়েছে।');await loadLedger();await refreshAll();
 }
 
-/* ড্যাশবোর্ড ও রিপোর্ট */
-
+/* নতুন ড্যাশবোর্ডের হিসাব */
+let dashboardPayments=[];
 async function refreshAll(){
  if(!currentBusiness)return;
- const [a,b,c]=await Promise.all([
-  db.from('inventory_items').select('id').eq('business_id',currentBusiness.id),
-  db.from('customers').select('id,balance,connection_status').eq('business_id',currentBusiness.id),
-  db.from('ledger_entries').select('entry_type,amount').eq('business_id',currentBusiness.id)
+ const [a,b,c,d]=await Promise.all([
+  db.from('inventory_items').select('id,name,quantity,unit').eq('business_id',currentBusiness.id),
+  db.from('customers').select('id,name,balance,connection_status,created_at,phone,package_name,monthly_bill').eq('business_id',currentBusiness.id),
+  db.from('ledger_entries').select('entry_type,amount,description,created_at').eq('business_id',currentBusiness.id),
+  db.from('customer_payments').select('id,customer_id,amount,note,created_at').eq('business_id',currentBusiness.id).order('created_at',{ascending:false})
  ]);
- if(a.error||b.error||c.error)return msg('সারসংক্ষেপ লোড হয়নি: '+(a.error||b.error||c.error).message);
+ if(a.error||b.error||c.error||d.error)return msg('সারসংক্ষেপ লোড হয়নি: '+(a.error||b.error||c.error||d.error).message);
+ items=a.data;customers=b.data;entries=c.data;dashboardPayments=d.data;
+ const income=entries.filter(x=>x.entry_type==='income').reduce((s,x)=>s+Number(x.amount),0);
+ const expense=entries.filter(x=>x.entry_type==='expense').reduce((s,x)=>s+Number(x.amount),0);
+ const due=customers.reduce((s,x)=>s+Number(x.balance||0),0);
+ const active=customers.filter(x=>(x.connection_status||'active')==='active').length;
+ const inactive=customers.filter(x=>x.connection_status==='inactive').length;
+ const suspended=customers.filter(x=>x.connection_status==='suspended').length;
+ const now=new Date();
+ const todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ const monthStart=new Date(now.getFullYear(),now.getMonth(),1);
+ const todayPay=dashboardPayments.filter(p=>new Date(p.created_at)>=todayStart).reduce((s,p)=>s+Number(p.amount),0);
+ const monthPay=dashboardPayments.filter(p=>new Date(p.created_at)>=monthStart).reduce((s,p)=>s+Number(p.amount),0);
+ const newCount=customers.filter(c=>new Date(c.created_at)>=monthStart).length;
 
- const income=c.data.filter(x=>x.entry_type==='income').reduce((s,x)=>s+Number(x.amount),0);
- const expense=c.data.filter(x=>x.entry_type==='expense').reduce((s,x)=>s+Number(x.amount),0);
- const due=b.data.reduce((s,x)=>s+Number(x.balance||0),0);
- const active=b.data.filter(x=>(x.connection_status||'active')==='active').length;
- const inactive=b.data.filter(x=>x.connection_status==='inactive').length;
- const suspended=b.data.filter(x=>x.connection_status==='suspended').length;
-
- $('totalItems').textContent=a.data.length;
- $('totalCustomers').textContent=b.data.length;
+ $('totalItems').textContent=items.length;
  $('activeConnections').textContent=active;
- $('inactiveConnections').textContent=inactive;
- $('suspendedConnections').textContent=suspended;
- $('totalDue').textContent=money(due);
- $('totalIncome').textContent=money(income);
- $('totalExpense').textContent=money(expense);
+ $('onlineSummary').textContent='বন্ধ: '+inactive+' | স্থগিত: '+suspended;
+ $('newUsers').textContent=newCount;
+ $('todayCollection').textContent='৳'+money(todayPay);
+ $('monthCollection').textContent='এই মাস: ৳'+money(monthPay);
+ $('totalDue').textContent='৳'+money(due);
+ $('totalIncome').textContent='৳'+money(income);
+ $('expenseSummary').textContent='খরচ: ৳'+money(expense);
  $('reportIncome').textContent=money(income);
  $('reportExpense').textContent=money(expense);
  $('profit').textContent=money(income-expense);
 }
 
+/* ড্যাশবোর্ড কার্ডে ক্লিক করলে বিস্তারিত */
+function openDashDetail(type){
+ const box=$('dashDetail'),title=$('dashDetailTitle'),content=$('dashDetailContent');
+ box.style.display='block';
+ let html='';
+ const customerRow=c=>`<div class="detail-row"><b>${escapeHtml(c.name)}</b><p class="muted">${escapeHtml(c.phone||'মোবাইল নেই')} | ${escapeHtml(c.package_name||'প্যাকেজ নেই')}</p><p>বকেয়া: ৳${money(c.balance)}</p>${statusBadge(c.connection_status||'active')} <button class="small" onclick="showPage('customers')">গ্রাহক পেজ খুলুন</button></div>`;
+ if(type==='status'){
+  title.textContent='👥 গ্রাহকদের সংযোগের অবস্থা';
+  const groups=[
+   ['🟢 চালু সংযোগ',customers.filter(c=>(c.connection_status||'active')==='active')],
+   ['🔴 বন্ধ সংযোগ',customers.filter(c=>c.connection_status==='inactive')],
+   ['🟠 স্থগিত সংযোগ',customers.filter(c=>c.connection_status==='suspended')]
+  ];
+  html=groups.map(g=>`<h4>${g[0]} (${g[1].length})</h4>${g[1].map(customerRow).join('')||'<p class="muted">কেউ নেই।</p>'}`).join('');
+ }else if(type==='new'){
+  title.textContent='🆕 এই মাসে নতুন যোগ করা গ্রাহক';
+  const start=new Date();start.setDate(1);start.setHours(0,0,0,0);
+  const list=customers.filter(c=>new Date(c.created_at)>=start);
+  html=`<p>মোট নতুন গ্রাহক: <b>${list.length}</b></p>`+(list.map(customerRow).join('')||'<p class="muted">এই মাসে নতুন গ্রাহক নেই।</p>');
+ }else if(type==='collection'){
+  title.textContent='💰 টাকা জমার বিস্তারিত';
+  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),1),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const todayList=dashboardPayments.filter(p=>new Date(p.created_at)>=today);
+  const monthList=dashboardPayments.filter(p=>new Date(p.created_at)>=start);
+  const sum=list=>list.reduce((s,p)=>s+Number(p.amount),0);
+  const paymentRow=p=>{
+   const c=customers.find(x=>x.id===p.customer_id);
+   return `<div class="detail-row"><b>${escapeHtml(c?.name||'গ্রাহক')}</b><p>জমা: ৳${money(p.amount)}</p><p>${escapeHtml(p.note||'বিবরণ নেই')}</p><small class="muted">${new Date(p.created_at).toLocaleString('bn-BD')}</small></div>`;
+  };
+  html=`<h4>আজকের জমা: ৳${money(sum(todayList))}</h4>${todayList.map(paymentRow).join('')||'<p class="muted">আজ কোনো জমা নেই।</p>'}<hr><h4>এই মাসের জমা: ৳${money(sum(monthList))}</h4>${monthList.map(paymentRow).join('')||'<p class="muted">এই মাসে কোনো জমা নেই।</p>'}`;
+ }else if(type==='due'){
+  title.textContent='📌 বকেয়া গ্রাহকদের তালিকা';
+  const list=customers.filter(c=>Number(c.balance||0)>0).sort((a,b)=>Number(b.balance)-Number(a.balance));
+  html=`<h4>মোট বকেয়া গ্রাহক: ${list.length} জন</h4>`+(list.map(customerRow).join('')||'<p class="muted">কোনো বকেয়া গ্রাহক নেই।</p>');
+ }else if(type==='stock'){
+  title.textContent='📦 পণ্যের স্টক বিস্তারিত';
+  html=items.map(i=>`<div class="detail-row"><b>${escapeHtml(i.name)}</b><p>পরিমাণ: ${money(i.quantity)} ${escapeHtml(i.unit||'')}</p></div>`).join('')||'<p class="muted">কোনো পণ্য নেই।</p>';
+  html+='<button onclick="showPage(\'stock\')">স্টক পেজ খুলুন</button>';
+ }else if(type==='accounts'){
+  title.textContent='📊 আয়-ব্যয়ের বিস্তারিত';
+  const inc=entries.filter(e=>e.entry_type==='income'),exp=entries.filter(e=>e.entry_type==='expense');
+  const sum=list=>list.reduce((s,e)=>s+Number(e.amount),0);
+  const row=e=>`<div class="detail-row"><b>${e.entry_type==='income'?'আয়':'ব্যয়'}: ৳${money(e.amount)}</b><p>${escapeHtml(e.description||'বিবরণ নেই')}</p><small class="muted">${new Date(e.created_at).toLocaleString('bn-BD')}</small></div>`;
+  html=`<h4>মোট আয়: ৳${money(sum(inc))}</h4>${inc.map(row).join('')||'<p class="muted">আয়ের তথ্য নেই।</p>'}<hr><h4>মোট খরচ: ৳${money(sum(exp))}</h4>${exp.map(row).join('')||'<p class="muted">খরচের তথ্য নেই।</p>'}<button onclick="showPage('ledger')">আয়-ব্যয় পেজ খুলুন</button>`;
+ }
+ content.innerHTML=html;
+ box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeDashDetail(){$('dashDetail').style.display='none';}
+
+/* অ্যাপ চালু */
 window.addEventListener('load',()=>{
- const u=localStorage.getItem('hk_url');
- const k=localStorage.getItem('hk_key');
+ const u=localStorage.getItem('hk_url'),k=localStorage.getItem('hk_key');
  if(u&&k){
-  $('url').value=u;
-  $('key').value=k;
+  $('url').value=u;$('key').value=k;
   db=supabase.createClient(u,k);
   $('setup').style.display='none';
   checkSession();
