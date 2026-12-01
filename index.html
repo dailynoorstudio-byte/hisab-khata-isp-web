@@ -18,6 +18,7 @@ button{border:0;border-radius:8px;padding:12px;background:#167653;color:white;fo
 button.dark{background:#334155}
 button.red{background:#b42318}
 button.small{padding:7px 10px;font-size:13px}
+button:disabled{opacity:.6;cursor:not-allowed}
 .nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .nav button{margin:0;min-height:48px}
 .item{border-bottom:1px solid #e2e8f0;padding:12px 0}
@@ -31,6 +32,7 @@ h3{margin-top:0}
 .history{background:#f8fafc;padding:10px;border-radius:8px;margin-top:8px}
 .form-label{display:block;font-size:14px;font-weight:bold;margin-top:10px;color:#334155}
 .package-info{background:#e7f5ef;padding:12px;border-radius:9px;margin:8px 0;font-size:14px}
+.edit-banner{background:#fff7df;padding:12px;border-radius:9px;margin:10px 0;color:#854d0e}
 </style>
 </head>
 <body>
@@ -100,7 +102,11 @@ h3{margin-top:0}
 </div>
 
 <div id="customers" class="card page">
-<h3>👥 নতুন ইন্টারনেট গ্রাহক যোগ করুন</h3>
+<h3 id="customerFormTitle">👥 নতুন ইন্টারনেট গ্রাহক যোগ করুন</h3>
+
+<div id="editBanner" class="edit-banner" style="display:none">
+✏️ আপনি এখন গ্রাহকের তথ্য সম্পাদনা করছেন।
+</div>
 
 <label class="form-label">গ্রাহকের নাম *</label>
 <input id="customerName" placeholder="গ্রাহকের পূর্ণ নাম">
@@ -153,7 +159,8 @@ h3{margin-top:0}
 <label class="form-label">অতিরিক্ত মন্তব্য</label>
 <textarea id="customerNote" placeholder="প্রয়োজনীয় কোনো তথ্য থাকলে লিখুন"></textarea>
 
-<button id="addCustomerButton" onclick="addCustomer()">গ্রাহক সংরক্ষণ করুন</button>
+<button id="addCustomerButton" onclick="saveCustomer()">গ্রাহক সংরক্ষণ করুন</button>
+<button id="cancelEditButton" class="dark" onclick="cancelCustomerEdit()" style="display:none">এডিট বাতিল করুন</button>
 
 <hr>
 <h3>কাস্টমার তালিকা ও বাকি হিসাব</h3>
@@ -193,6 +200,7 @@ let currentBusiness=null;
 let items=[];
 let customers=[];
 let entries=[];
+let editingCustomerId=null;
 
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('en-IN');
@@ -235,6 +243,41 @@ function packageChanged(){
  $('selectedBill').textContent=money(p.bill);
  $('packageSpeed').value=p.speed;
  $('monthlyBill').value=p.bill;
+}
+
+function updatePackageInfo(){
+ const name=$('packageName').value;
+ const p=packages[name];
+ if(!p){
+  $('packageInfo').style.display='none';
+  return;
+ }
+ $('packageInfo').style.display='block';
+ $('selectedPackage').textContent=name;
+ $('selectedSpeed').textContent=$('packageSpeed').value||p.speed;
+ $('selectedBill').textContent=money($('monthlyBill').value||p.bill);
+}
+
+function clearCustomerForm(){
+ [
+ 'customerName','customerPhone','pppoeUsername','pppoePassword',
+ 'customerAddress','packageName','packageSpeed','monthlyBill',
+ 'billingDay','connectionDate','customerNote'
+ ].forEach(id=>$(id).value='');
+
+ $('packageInfo').style.display='none';
+}
+
+function cancelCustomerEdit(){
+ editingCustomerId=null;
+ clearCustomerForm();
+ $('customerFormTitle').textContent='👥 নতুন ইন্টারনেট গ্রাহক যোগ করুন';
+ $('addCustomerButton').textContent='গ্রাহক সংরক্ষণ করুন';
+ $('cancelEditButton').style.display='none';
+ $('editBanner').style.display='none';
+ $('pppoePassword').placeholder='ইন্টারনেট পাসওয়ার্ড';
+ $('pppoePassword').required=true;
+ msg('এডিট বাতিল করা হয়েছে।');
 }
 
 function connect(){
@@ -288,6 +331,7 @@ async function logout(){
  await db.auth.signOut();
  currentUser=null;
  currentBusiness=null;
+ editingCustomerId=null;
  $('app').style.display='none';
  $('dashboard').style.display='none';
  $('auth').style.display='block';
@@ -380,6 +424,7 @@ async function selectBusiness(id){
 
 function backToBusinesses(){
  currentBusiness=null;
+ editingCustomerId=null;
  $('app').style.display='none';
  $('dashboard').style.display='block';
  loadBusinesses();
@@ -495,6 +540,7 @@ async function loadCustomers(){
  <p>সংযোগের তারিখ: ${escapeHtml(c.connection_date||'নির্ধারিত নয়')}</p>
  <p>মন্তব্য: ${escapeHtml(c.note||'নেই')}</p>
  <p><b>বর্তমান বকেয়া: ৳${money(c.balance)}</b></p>
+ <button class="small" onclick="editCustomer('${c.id}')">✏️ সম্পাদনা</button>
  <button class="small dark" onclick="showCustomerPPPoE('${c.id}')">PPPoE তথ্য দেখুন</button>
  <div id="pppoe-${c.id}"></div>
  <button class="small" onclick="addCustomerDue('${c.id}')">বাকি যোগ করুন +</button>
@@ -505,7 +551,59 @@ async function loadCustomers(){
  ).join('')||'<p class="muted">কোনো কাস্টমার নেই।</p>';
 }
 
-async function addCustomer(){
+/* গ্রাহকের তথ্য এডিট ফর্মে আনা */
+
+async function editCustomer(id){
+ const c=customers.find(x=>x.id===id);
+ if(!c)return msg('গ্রাহক পাওয়া যায়নি।');
+
+ msg('গ্রাহকের তথ্য লোড হচ্ছে...');
+
+ const {data:credential,error}=await db.from('customer_pppoe_credentials')
+  .select('username,password')
+  .eq('business_id',currentBusiness.id)
+  .eq('customer_id',id)
+  .maybeSingle();
+
+ if(error)return msg('PPPoE তথ্য লোড হয়নি: '+error.message);
+
+ editingCustomerId=id;
+
+ $('customerName').value=c.name||'';
+ $('customerPhone').value=c.phone||'';
+ $('customerAddress').value=c.address||'';
+ $('packageName').value=c.package_name||'';
+ $('packageSpeed').value=c.package_speed||'';
+ $('monthlyBill').value=c.monthly_bill??'';
+ $('billingDay').value=c.billing_day??'';
+ $('connectionDate').value=c.connection_date||'';
+ $('customerNote').value=c.note||'';
+
+ $('pppoeUsername').value=credential?.username||'';
+ $('pppoePassword').value=credential?.password||'';
+
+ if(c.package_name){
+  $('packageInfo').style.display='block';
+  $('selectedPackage').textContent=c.package_name;
+  $('selectedSpeed').textContent=c.package_speed||'';
+  $('selectedBill').textContent=money(c.monthly_bill);
+ }else{
+  $('packageInfo').style.display='none';
+ }
+
+ $('customerFormTitle').textContent='✏️ গ্রাহকের তথ্য সম্পাদনা';
+ $('addCustomerButton').textContent='পরিবর্তন সংরক্ষণ করুন';
+ $('cancelEditButton').style.display='inline-block';
+ $('editBanner').style.display='block';
+ $('pppoePassword').placeholder='নতুন পাসওয়ার্ড দিতে চাইলে লিখুন';
+
+ $('customers').scrollIntoView({behavior:'smooth',block:'start'});
+ msg('গ্রাহকের তথ্য এডিট করার জন্য প্রস্তুত।');
+}
+
+/* নতুন গ্রাহক অথবা এডিট করা গ্রাহক সংরক্ষণ */
+
+async function saveCustomer(){
  const name=$('customerName').value.trim();
  const username=$('pppoeUsername').value.trim();
  const pppoePass=$('pppoePassword').value;
@@ -516,20 +614,21 @@ async function addCustomer(){
  const connectionDate=$('connectionDate').value||null;
 
  if(!name)return msg('গ্রাহকের নাম লিখুন।');
- if(!username||!pppoePass)
-  return msg('PPPoE Username ও Password দিন।');
+ if(!username)return msg('PPPoE Username দিন।');
+ if(!editingCustomerId&&!pppoePass)
+  return msg('PPPoE Password দিন।');
  if(!packageName)return msg('ইন্টারনেট প্যাকেজ নির্বাচন করুন।');
  if(!Number.isFinite(monthlyBill)||monthlyBill<0)
   return msg('সঠিক মাসিক বিল লিখুন।');
  if(billingDay!==null&&(!Number.isInteger(billingDay)||billingDay<1||billingDay>31))
   return msg('বিল দেওয়ার তারিখ ১ থেকে ৩১-এর মধ্যে দিন।');
 
- $('addCustomerButton').disabled=true;
- $('addCustomerButton').textContent='সংরক্ষণ হচ্ছে...';
+ const button=$('addCustomerButton');
+ button.disabled=true;
+ button.textContent='সংরক্ষণ হচ্ছে...';
 
  try{
-  const {data:customer,error}=await db.from('customers').insert({
-   business_id:currentBusiness.id,
+  const customerData={
    name,
    phone:$('customerPhone').value.trim(),
    address:$('customerAddress').value.trim(),
@@ -539,30 +638,82 @@ async function addCustomer(){
    billing_day:billingDay,
    connection_date:connectionDate,
    note:$('customerNote').value.trim()
-  }).select('id').single();
+  };
 
-  if(error)throw new Error('গ্রাহক সংরক্ষণ হয়নি: '+error.message);
+  if(editingCustomerId){
+   const id=editingCustomerId;
 
-  const {error:credentialError}=await db.from('customer_pppoe_credentials').insert({
-   business_id:currentBusiness.id,
-   customer_id:customer.id,
-   username,
-   password:pppoePass
-  });
+   const {error:updateError}=await db.from('customers')
+    .update(customerData)
+    .eq('id',id)
+    .eq('business_id',currentBusiness.id);
 
-  if(credentialError){
-   msg('গ্রাহক যোগ হয়েছে, কিন্তু PPPoE তথ্য সংরক্ষণ হয়নি। Owner/Manager অনুমতি পরীক্ষা করুন। বিস্তারিত: '+credentialError.message);
+   if(updateError)throw new Error('গ্রাহকের তথ্য আপডেট হয়নি: '+updateError.message);
+
+   const {data:oldCredential,error:fetchCredentialError}=await db
+    .from('customer_pppoe_credentials')
+    .select('id')
+    .eq('business_id',currentBusiness.id)
+    .eq('customer_id',id)
+    .maybeSingle();
+
+   if(fetchCredentialError)
+    throw new Error('PPPoE তথ্য যাচাই হয়নি: '+fetchCredentialError.message);
+
+   const credentialData={
+    business_id:currentBusiness.id,
+    customer_id:id,
+    username
+   };
+
+   if(pppoePass)credentialData.password=pppoePass;
+
+   let credentialResult;
+
+   if(oldCredential){
+    credentialResult=await db.from('customer_pppoe_credentials')
+     .update(credentialData)
+     .eq('business_id',currentBusiness.id)
+     .eq('customer_id',id);
+   }else{
+    if(!pppoePass)
+     throw new Error('আগের PPPoE তথ্য পাওয়া যায়নি। নতুন Password লিখুন।');
+
+    credentialData.password=pppoePass;
+    credentialResult=await db.from('customer_pppoe_credentials')
+     .insert(credentialData);
+   }
+
+   if(credentialResult.error)
+    throw new Error('গ্রাহকের সাধারণ তথ্য আপডেট হয়েছে, কিন্তু PPPoE তথ্য আপডেট হয়নি: '+credentialResult.error.message);
+
+   msg('গ্রাহকের তথ্য সফলভাবে পরিবর্তন হয়েছে।');
+   cancelCustomerEdit();
+
   }else{
-   msg('গ্রাহক ও PPPoE তথ্য সফলভাবে সংরক্ষণ হয়েছে।');
+   const {data:customer,error}=await db.from('customers')
+    .insert({
+     business_id:currentBusiness.id,
+     ...customerData
+    }).select('id').single();
+
+   if(error)throw new Error('গ্রাহক সংরক্ষণ হয়নি: '+error.message);
+
+   const {error:credentialError}=await db.from('customer_pppoe_credentials').insert({
+    business_id:currentBusiness.id,
+    customer_id:customer.id,
+    username,
+    password:pppoePass
+   });
+
+   if(credentialError){
+    msg('গ্রাহক যোগ হয়েছে, কিন্তু PPPoE তথ্য সংরক্ষণ হয়নি। Owner/Manager অনুমতি পরীক্ষা করুন। বিস্তারিত: '+credentialError.message);
+   }else{
+    msg('গ্রাহক ও PPPoE তথ্য সফলভাবে সংরক্ষণ হয়েছে।');
+   }
+
+   clearCustomerForm();
   }
-
-  [
-   'customerName','customerPhone','pppoeUsername','pppoePassword',
-   'customerAddress','packageName','packageSpeed','monthlyBill',
-   'billingDay','connectionDate','customerNote'
-  ].forEach(id=>$(id).value='');
-
-  $('packageInfo').style.display='none';
 
   await loadCustomers();
   await refreshAll();
@@ -570,8 +721,12 @@ async function addCustomer(){
  }catch(e){
   msg(e.message);
  }finally{
-  $('addCustomerButton').disabled=false;
-  $('addCustomerButton').textContent='গ্রাহক সংরক্ষণ করুন';
+  button.disabled=false;
+  if(editingCustomerId){
+   button.textContent='পরিবর্তন সংরক্ষণ করুন';
+  }else{
+   button.textContent='গ্রাহক সংরক্ষণ করুন';
+  }
  }
 }
 
