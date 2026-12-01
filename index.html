@@ -12,7 +12,8 @@ header{background:#123b32;color:white;padding:20px}
 header h2{margin:0}
 main{max-width:750px;margin:auto;padding:15px}
 .card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 3px 12px #0001}
-input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+input,select,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;background:white}
+textarea{min-height:75px;resize:vertical}
 button{border:0;border-radius:8px;padding:12px;background:#167653;color:white;font-size:15px;cursor:pointer;margin:5px 2px}
 button.dark{background:#334155}
 button.red{background:#b42318}
@@ -28,6 +29,8 @@ button.small{padding:7px 10px;font-size:13px}
 h3{margin-top:0}
 .page{display:none}
 .history{background:#f8fafc;padding:10px;border-radius:8px;margin-top:8px}
+.form-label{display:block;font-size:14px;font-weight:bold;margin-top:10px;color:#334155}
+.package-info{background:#e7f5ef;padding:12px;border-radius:9px;margin:8px 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -97,11 +100,62 @@ h3{margin-top:0}
 </div>
 
 <div id="customers" class="card page">
-<h3>👥 কাস্টমার</h3>
-<input id="customerName" placeholder="কাস্টমারের নাম">
-<input id="customerPhone" placeholder="মোবাইল নম্বর">
-<input id="customerAddress" placeholder="ঠিকানা">
-<button onclick="addCustomer()">কাস্টমার যোগ করুন</button>
+<h3>👥 নতুন ইন্টারনেট গ্রাহক যোগ করুন</h3>
+
+<label class="form-label">গ্রাহকের নাম *</label>
+<input id="customerName" placeholder="গ্রাহকের পূর্ণ নাম">
+
+<label class="form-label">মোবাইল নম্বর</label>
+<input id="customerPhone" type="tel" placeholder="01XXXXXXXXX">
+
+<label class="form-label">PPPoE Username *</label>
+<input id="pppoeUsername" placeholder="ইন্টারনেট ইউজারনেম">
+
+<label class="form-label">PPPoE Password *</label>
+<input id="pppoePassword" type="password" placeholder="ইন্টারনেট পাসওয়ার্ড">
+
+<label class="form-label">ঠিকানা</label>
+<textarea id="customerAddress" placeholder="গ্রাহকের সম্পূর্ণ ঠিকানা"></textarea>
+
+<label class="form-label">ইন্টারনেট প্যাকেজ *</label>
+<select id="packageName" onchange="packageChanged()">
+<option value="">প্যাকেজ নির্বাচন করুন</option>
+<option value="Bronze">Bronze - 30 Mbps - ৳525</option>
+<option value="Opal">Opal - 40 Mbps - ৳630</option>
+<option value="Pearl">Pearl - 50 Mbps - ৳735</option>
+<option value="Platinum">Platinum - 60 Mbps - ৳840</option>
+<option value="Gold">Gold - 100 Mbps - ৳1050</option>
+<option value="Diamond">Diamond - 120 Mbps - ৳1260</option>
+<option value="Spinal">Spinal - 160 Mbps - ৳1680</option>
+<option value="Spinal +">Spinal + - 220 Mbps - ৳2100</option>
+<option value="Star">Star - 250 Mbps - ৳2625</option>
+<option value="Moon">Moon - 300 Mbps - ৳3150</option>
+</select>
+
+<div id="packageInfo" class="package-info" style="display:none">
+নির্বাচিত প্যাকেজ: <b id="selectedPackage">-</b><br>
+স্পিড: <b id="selectedSpeed">-</b><br>
+মাসিক নির্ধারিত বিল: ৳<b id="selectedBill">0</b>
+</div>
+
+<label class="form-label">প্যাকেজ স্পিড</label>
+<input id="packageSpeed" readonly placeholder="প্যাকেজ নির্বাচন করলে আসবে">
+
+<label class="form-label">মাসিক বিল (টাকা)</label>
+<input id="monthlyBill" type="number" min="0" step="0.01" placeholder="মাসিক বিল">
+
+<label class="form-label">প্রতি মাসে বিল দেওয়ার তারিখ</label>
+<input id="billingDay" type="number" min="1" max="31" placeholder="যেমন: ৫">
+
+<label class="form-label">সংযোগ দেওয়ার তারিখ</label>
+<input id="connectionDate" type="date">
+
+<label class="form-label">অতিরিক্ত মন্তব্য</label>
+<textarea id="customerNote" placeholder="প্রয়োজনীয় কোনো তথ্য থাকলে লিখুন"></textarea>
+
+<button id="addCustomerButton" onclick="addCustomer()">গ্রাহক সংরক্ষণ করুন</button>
+
+<hr>
 <h3>কাস্টমার তালিকা ও বাকি হিসাব</h3>
 <div id="customerList"></div>
 </div>
@@ -143,12 +197,44 @@ let entries=[];
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('en-IN');
 
+const packages={
+ 'Bronze':{speed:'30 Mbps',bill:525},
+ 'Opal':{speed:'40 Mbps',bill:630},
+ 'Pearl':{speed:'50 Mbps',bill:735},
+ 'Platinum':{speed:'60 Mbps',bill:840},
+ 'Gold':{speed:'100 Mbps',bill:1050},
+ 'Diamond':{speed:'120 Mbps',bill:1260},
+ 'Spinal':{speed:'160 Mbps',bill:1680},
+ 'Spinal +':{speed:'220 Mbps',bill:2100},
+ 'Star':{speed:'250 Mbps',bill:2625},
+ 'Moon':{speed:'300 Mbps',bill:3150}
+};
+
 function msg(t){$('message').textContent=t}
 
 function escapeHtml(s){
  return String(s??'').replace(/[&<>"']/g,c=>({
  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
  })[c]);
+}
+
+function packageChanged(){
+ const name=$('packageName').value;
+ const p=packages[name];
+
+ if(!p){
+  $('packageInfo').style.display='none';
+  $('packageSpeed').value='';
+  $('monthlyBill').value='';
+  return;
+ }
+
+ $('packageInfo').style.display='block';
+ $('selectedPackage').textContent=name;
+ $('selectedSpeed').textContent=p.speed;
+ $('selectedBill').textContent=money(p.bill);
+ $('packageSpeed').value=p.speed;
+ $('monthlyBill').value=p.bill;
 }
 
 function connect(){
@@ -309,6 +395,8 @@ function showPage(id){
  if(id==='home'||id==='report')refreshAll();
 }
 
+/* স্টক */
+
 async function loadStock(){
  const {data,error}=await db.from('inventory_items')
   .select('*').eq('business_id',currentBusiness.id).order('name');
@@ -385,7 +473,7 @@ async function adjustStock(id,direction){
  await refreshAll();
 }
 
-/* কাস্টমার ও বাকি হিসাব */
+/* গ্রাহক ও PPPoE */
 
 async function loadCustomers(){
  const {data,error}=await db.from('customers')
@@ -400,7 +488,15 @@ async function loadCustomers(){
  <b>${escapeHtml(c.name)}</b>
  <p>মোবাইল: ${escapeHtml(c.phone||'নেই')}</p>
  <p>ঠিকানা: ${escapeHtml(c.address||'নেই')}</p>
+ <p>প্যাকেজ: <b>${escapeHtml(c.package_name||'নির্ধারিত নয়')}</b></p>
+ <p>স্পিড: ${escapeHtml(c.package_speed||'নেই')}</p>
+ <p>মাসিক বিল: ৳${money(c.monthly_bill)}</p>
+ <p>বিল দেওয়ার তারিখ: ${c.billing_day?escapeHtml(c.billing_day):'নির্ধারিত নয়'}</p>
+ <p>সংযোগের তারিখ: ${escapeHtml(c.connection_date||'নির্ধারিত নয়')}</p>
+ <p>মন্তব্য: ${escapeHtml(c.note||'নেই')}</p>
  <p><b>বর্তমান বকেয়া: ৳${money(c.balance)}</b></p>
+ <button class="small dark" onclick="showCustomerPPPoE('${c.id}')">PPPoE তথ্য দেখুন</button>
+ <div id="pppoe-${c.id}"></div>
  <button class="small" onclick="addCustomerDue('${c.id}')">বাকি যোগ করুন +</button>
  <button class="small dark" onclick="receiveCustomerPayment('${c.id}')">টাকা জমা নিন</button>
  <button class="small" onclick="showCustomerPayments('${c.id}')">জমার ইতিহাস</button>
@@ -411,22 +507,106 @@ async function loadCustomers(){
 
 async function addCustomer(){
  const name=$('customerName').value.trim();
- if(!name)return msg('কাস্টমারের নাম লিখুন।');
+ const username=$('pppoeUsername').value.trim();
+ const pppoePass=$('pppoePassword').value;
+ const packageName=$('packageName').value;
+ const packageSpeed=$('packageSpeed').value;
+ const monthlyBill=Number($('monthlyBill').value);
+ const billingDay=$('billingDay').value?Number($('billingDay').value):null;
+ const connectionDate=$('connectionDate').value||null;
 
- const {error}=await db.from('customers').insert({
-  business_id:currentBusiness.id,name,
-  phone:$('customerPhone').value.trim(),
-  address:$('customerAddress').value.trim()
- });
+ if(!name)return msg('গ্রাহকের নাম লিখুন।');
+ if(!username||!pppoePass)
+  return msg('PPPoE Username ও Password দিন।');
+ if(!packageName)return msg('ইন্টারনেট প্যাকেজ নির্বাচন করুন।');
+ if(!Number.isFinite(monthlyBill)||monthlyBill<0)
+  return msg('সঠিক মাসিক বিল লিখুন।');
+ if(billingDay!==null&&(!Number.isInteger(billingDay)||billingDay<1||billingDay>31))
+  return msg('বিল দেওয়ার তারিখ ১ থেকে ৩১-এর মধ্যে দিন।');
 
- if(error)return msg(error.message);
+ $('addCustomerButton').disabled=true;
+ $('addCustomerButton').textContent='সংরক্ষণ হচ্ছে...';
 
- ['customerName','customerPhone','customerAddress']
-  .forEach(id=>$(id).value='');
+ try{
+  const {data:customer,error}=await db.from('customers').insert({
+   business_id:currentBusiness.id,
+   name,
+   phone:$('customerPhone').value.trim(),
+   address:$('customerAddress').value.trim(),
+   package_name:packageName,
+   package_speed:packageSpeed,
+   monthly_bill:monthlyBill,
+   billing_day:billingDay,
+   connection_date:connectionDate,
+   note:$('customerNote').value.trim()
+  }).select('id').single();
 
- msg('কাস্টমার যোগ হয়েছে।');
- await loadCustomers();
- await refreshAll();
+  if(error)throw new Error('গ্রাহক সংরক্ষণ হয়নি: '+error.message);
+
+  const {error:credentialError}=await db.from('customer_pppoe_credentials').insert({
+   business_id:currentBusiness.id,
+   customer_id:customer.id,
+   username,
+   password:pppoePass
+  });
+
+  if(credentialError){
+   msg('গ্রাহক যোগ হয়েছে, কিন্তু PPPoE তথ্য সংরক্ষণ হয়নি। Owner/Manager অনুমতি পরীক্ষা করুন। বিস্তারিত: '+credentialError.message);
+  }else{
+   msg('গ্রাহক ও PPPoE তথ্য সফলভাবে সংরক্ষণ হয়েছে।');
+  }
+
+  [
+   'customerName','customerPhone','pppoeUsername','pppoePassword',
+   'customerAddress','packageName','packageSpeed','monthlyBill',
+   'billingDay','connectionDate','customerNote'
+  ].forEach(id=>$(id).value='');
+
+  $('packageInfo').style.display='none';
+
+  await loadCustomers();
+  await refreshAll();
+
+ }catch(e){
+  msg(e.message);
+ }finally{
+  $('addCustomerButton').disabled=false;
+  $('addCustomerButton').textContent='গ্রাহক সংরক্ষণ করুন';
+ }
+}
+
+async function showCustomerPPPoE(id){
+ const box=$('pppoe-'+id);
+ if(!box)return;
+
+ box.innerHTML='<p class="muted">PPPoE তথ্য লোড হচ্ছে...</p>';
+
+ const {data,error}=await db.from('customer_pppoe_credentials')
+  .select('username,password')
+  .eq('business_id',currentBusiness.id)
+  .eq('customer_id',id)
+  .single();
+
+ if(error){
+  box.textContent='PPPoE তথ্য পাওয়া যায়নি। Owner/Manager অনুমতি প্রয়োজন হতে পারে। '+error.message;
+  return;
+ }
+
+ const inputId='pppoe-pass-'+id;
+
+ box.innerHTML=`
+ <div class="history">
+ <b>PPPoE তথ্য</b>
+ <p>Username: <b>${escapeHtml(data.username)}</b></p>
+ <p>Password:</p>
+ <input id="${inputId}" type="password" readonly value="${escapeHtml(data.password)}">
+ <button class="small dark" onclick="togglePPPoE('${inputId}')">পাসওয়ার্ড দেখুন/লুকান</button>
+ </div>`;
+}
+
+function togglePPPoE(id){
+ const field=$(id);
+ if(field)field.type=field.type==='password'?'text':'password';
 }
 
 async function addCustomerDue(id){
@@ -602,4 +782,4 @@ window.addEventListener('load',()=>{
 });
 </script>
 </body>
-</html>
+ </html>
