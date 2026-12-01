@@ -1,174 +1,403 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hisab Khata - ISP Manager</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    *{box-sizing:border-box}
-    body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#172033}
-    header{background:#123b32;color:white;padding:20px}
-    header h2{margin:0}
-    main{max-width:600px;margin:25px auto;padding:15px}
-    .card{background:white;padding:22px;border-radius:14px;margin-bottom:16px;box-shadow:0 3px 14px #0000000c}
-    h3{margin-top:0}
-    input{width:100%;padding:13px;margin:8px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
-    button{width:100%;padding:13px;background:#167653;color:white;border:0;border-radius:8px;font-size:16px;margin-top:10px}
-    button.secondary{background:#334155}
-    .muted{color:#64748b;font-size:14px}
-    #app,#dashboard{display:none}
-    #message{padding:12px;color:#b42318}
-    .menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-    .menu div{background:#e7f5ef;padding:20px 10px;text-align:center;border-radius:10px;font-weight:bold}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hisab Khata - ISP Manager</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#123b32;color:white;padding:20px}
+header h2{margin:0}
+main{max-width:750px;margin:auto;padding:15px}
+.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 3px 12px #0001}
+input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+button{border:0;border-radius:8px;padding:12px;background:#167653;color:white;font-size:15px;cursor:pointer;margin:5px 2px}
+button.dark{background:#334155}
+button.red{background:#b42318}
+button.small{padding:7px 10px;font-size:13px}
+.nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.nav button{margin:0;min-height:48px}
+.item{border-bottom:1px solid #e2e8f0;padding:12px 0}
+.muted{color:#64748b;font-size:14px}
+.stat{background:#e7f5ef;padding:15px;border-radius:10px}
+#app,#dashboard{display:none}
+#message{color:#b42318;padding:10px;white-space:pre-wrap}
+h3{margin-top:0}
+</style>
 </head>
 <body>
 <header>
-  <h2>📒 Hisab Khata</h2>
-  <p>ISP Business Manager</p>
+<h2>📒 Hisab Khata</h2>
+<p>ISP Business Manager</p>
 </header>
-
 <main>
-  <div id="setup" class="card">
-    <h3>Supabase সংযোগ</h3>
-    <p class="muted">প্রথমে Supabase Project URL এবং Publishable/anon key বসাতে হবে।</p>
-    <input id="projectUrl" placeholder="Supabase Project URL">
-    <input id="publicKey" placeholder="Supabase Publishable / anon key">
-    <button onclick="connect()">সংযোগ করুন</button>
-  </div>
 
-  <div id="auth" class="card" style="display:none">
-    <h3>অ্যাকাউন্টে প্রবেশ</h3>
-    <input id="email" type="email" placeholder="আপনার Gmail">
-    <input id="password" type="password" placeholder="পাসওয়ার্ড">
-    <button onclick="signIn()">লগইন</button>
-    <button class="secondary" onclick="signUp()">নতুন অ্যাকাউন্ট খুলুন</button>
-    <p class="muted">নতুন অ্যাকাউন্ট খুললে ইমেইল যাচাই করতে হতে পারে।</p>
-  </div>
+<section id="setup" class="card">
+<h3>Supabase সংযোগ</h3>
+<input id="url" placeholder="Supabase Project URL">
+<input id="key" placeholder="Supabase Publishable Key">
+<button onclick="connect()">সংযোগ করুন</button>
+</section>
 
-  <div id="dashboard" class="card">
-    <h3>স্বাগতম!</h3>
-    <p id="userEmail" class="muted"></p>
-    <h3>আপনার ব্যবসা</h3>
-    <input id="businessName" placeholder="ব্যবসার নাম লিখুন">
-    <button onclick="createBusiness()">ব্যবসা তৈরি করুন</button>
-    <div id="businessList"></div>
-    <button class="secondary" onclick="logout()">লগআউট</button>
-  </div>
+<section id="auth" class="card" style="display:none">
+<h3>অ্যাকাউন্টে প্রবেশ</h3>
+<input id="email" type="email" placeholder="Gmail">
+<input id="password" type="password" placeholder="পাসওয়ার্ড">
+<button onclick="signIn()">লগইন</button>
+<button class="dark" onclick="signUp()">নতুন অ্যাকাউন্ট খুলুন</button>
+</section>
 
-  <div class="card">
-    <h3>আমাদের হিসাবের খাতা</h3>
-    <div class="menu">
-      <div>📦 মালামালের স্টক</div>
-      <div>👥 কাস্টমার</div>
-      <div>💰 আয়-ব্যয়</div>
-      <div>📊 লাভ-ক্ষতি</div>
-    </div>
-    <p class="muted">লগইন করার পর ব্যবসার হিসাবের সুবিধাগুলো চালু হবে।</p>
-  </div>
+<section id="dashboard" class="card">
+<h3>স্বাগতম</h3>
+<p id="userEmail" class="muted"></p>
+<h3>আপনার ব্যবসা</h3>
+<input id="businessName" placeholder="ব্যবসার নাম">
+<button onclick="createBusiness()">ব্যবসা তৈরি করুন</button>
+<div id="businessList"></div>
+<button class="dark" onclick="logout()">লগআউট</button>
+</section>
 
-  <div id="message"></div>
+<section id="app">
+<div class="card">
+<h3 id="businessTitle">ব্যবসার হিসাব</h3>
+<button class="dark small" onclick="backToBusinesses()">ব্যবসা পরিবর্তন</button>
+<div class="nav">
+<button onclick="showPage('home')">🏠 ড্যাশবোর্ড</button>
+<button onclick="showPage('stock')">📦 মালামালের স্টক</button>
+<button onclick="showPage('customers')">👥 কাস্টমার</button>
+<button onclick="showPage('ledger')">💰 আয়-ব্যয়</button>
+<button onclick="showPage('report')">📊 লাভ-ক্ষতি</button>
+</div>
+</div>
+
+<div id="home" class="card page">
+<h3>ব্যবসার সারসংক্ষেপ</h3>
+<div class="stat">মোট পণ্য: <b id="totalItems">0</b></div><br>
+<div class="stat">মোট কাস্টমার: <b id="totalCustomers">0</b></div><br>
+<div class="stat">মোট আয়: ৳<b id="totalIncome">0</b></div><br>
+<div class="stat">মোট খরচ: ৳<b id="totalExpense">0</b></div>
+</div>
+
+<div id="stock" class="card page" style="display:none">
+<h3>📦 মালামালের স্টক</h3>
+<input id="itemName" placeholder="পণ্যের নাম">
+<input id="itemQty" type="number" min="0" placeholder="পরিমাণ">
+<input id="itemUnit" placeholder="একক (pcs, meter, box)">
+<input id="itemBuy" type="number" min="0" placeholder="ক্রয়মূল্য">
+<input id="itemSell" type="number" min="0" placeholder="বিক্রয়মূল্য">
+<button onclick="addItem()">পণ্য যোগ করুন</button>
+<h3>পণ্যের তালিকা</h3>
+<div id="stockList"></div>
+</div>
+
+<div id="customers" class="card page" style="display:none">
+<h3>👥 কাস্টমার</h3>
+<input id="customerName" placeholder="কাস্টমারের নাম">
+<input id="customerPhone" placeholder="মোবাইল নম্বর">
+<input id="customerAddress" placeholder="ঠিকানা">
+<button onclick="addCustomer()">কাস্টমার যোগ করুন</button>
+<h3>কাস্টমার তালিকা</h3>
+<div id="customerList"></div>
+</div>
+
+<div id="ledger" class="card page" style="display:none">
+<h3>💰 আয়-ব্যয়ের হিসাব</h3>
+<select id="entryType">
+<option value="income">আয়</option>
+<option value="expense">ব্যয়</option>
+</select>
+<input id="entryAmount" type="number" min="0.01" step="0.01" placeholder="টাকার পরিমাণ">
+<input id="entryDescription" placeholder="বিবরণ">
+<button onclick="addEntry()">হিসাব সংরক্ষণ করুন</button>
+<h3>লেনদেনের তালিকা</h3>
+<div id="ledgerList"></div>
+</div>
+
+<div id="report" class="card page" style="display:none">
+<h3>📊 লাভ-ক্ষতির রিপোর্ট</h3>
+<p>মোট আয়: ৳<b id="reportIncome">0</b></p>
+<p>মোট ব্যয়: ৳<b id="reportExpense">0</b></p>
+<hr>
+<h3>নিট ফলাফল: ৳<span id="profit">0</span></h3>
+<p class="muted">এটি আয় ও ব্যয়ের সাধারণ পার্থক্য; পণ্যের বিক্রয় ও ক্রয়মূল্যের পূর্ণ লাভের হিসাব নয়।</p>
+</div>
+</section>
+
+<div id="message"></div>
 </main>
 
 <script>
-let db = null;
+let db=null;
+let currentUser=null;
+let currentBusiness=null;
+let items=[];
+let customers=[];
+let entries=[];
 
-function msg(text) {
-  document.getElementById('message').textContent = text;
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString('en-IN');
+
+function msg(t){$('message').textContent=t}
+function escapeHtml(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ })[c]);
 }
 
-function connect() {
-  const url = document.getElementById('projectUrl').value.trim();
-  const key = document.getElementById('publicKey').value.trim();
-
-  if (!url || !key) {
-    msg('Project URL এবং Public key দুটোই লিখুন।');
-    return;
-  }
-
-  try {
-    db = supabase.createClient(url, key);
-    document.getElementById('setup').style.display = 'none';
-    document.getElementById('auth').style.display = 'block';
-    msg('Supabase প্রস্তুত। এখন লগইন করুন।');
-    checkSession();
-  } catch (e) {
-    msg('সংযোগ করা যায়নি: ' + e.message);
-  }
+function connect(){
+ const u=$('url').value.trim().replace(/\/+$/,'');
+ const k=$('key').value.trim();
+ if(!u||!k)return msg('Project URL ও Publishable Key দিন।');
+ try{
+  db=supabase.createClient(u,k);
+  localStorage.setItem('hk_url',u);
+  localStorage.setItem('hk_key',k);
+  $('setup').style.display='none';
+  checkSession();
+ }catch(e){msg(e.message)}
 }
 
-async function checkSession() {
-  const {data, error} = await db.auth.getSession();
-  if (error) return msg(error.message);
-  if (data.session) showDashboard(data.session.user);
+async function checkSession(){
+ const {data,error}=await db.auth.getSession();
+ if(error)return msg(error.message);
+ if(data.session){
+  currentUser=data.session.user;
+  showDashboard();
+ }else $('auth').style.display='block';
 }
 
-async function signUp() {
-  const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
-  if (!email || password.length < 6) return msg('সঠিক Gmail ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');
-
-  const {data, error} = await db.auth.signUp({email, password});
-  if (error) return msg(error.message);
-  msg(data.session ? 'অ্যাকাউন্ট তৈরি হয়েছে!' : 'অ্যাকাউন্ট তৈরি হয়েছে। Gmail চেক করে ইমেইল যাচাই করুন।');
-  if (data.session) showDashboard(data.user);
+async function signUp(){
+ const email=$('email').value.trim();
+ const password=$('password').value;
+ if(!email||password.length<6)return msg('Gmail ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');
+ const {data,error}=await db.auth.signUp({email,password});
+ if(error)return msg(error.message);
+ if(data.session){
+  currentUser=data.user;
+  showDashboard();
+ }else msg('অ্যাকাউন্ট তৈরি হয়েছে। Gmail যাচাই করে তারপর লগইন করুন।');
 }
 
-async function signIn() {
-  const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
-  const {data, error} = await db.auth.signInWithPassword({email, password});
-  if (error) return msg(error.message);
-  showDashboard(data.user);
+async function signIn(){
+ const {data,error}=await db.auth.signInWithPassword({
+  email:$('email').value.trim(),
+  password:$('password').value
+ });
+ if(error)return msg(error.message);
+ currentUser=data.user;
+ showDashboard();
 }
 
-function showDashboard(user) {
-  document.getElementById('auth').style.display = 'none';
-  document.getElementById('setup').style.display = 'none';
-  document.getElementById('dashboard').style.display = 'block';
-  document.getElementById('userEmail').textContent = user.email;
-  loadBusinesses();
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ currentBusiness=null;
+ $('app').style.display='none';
+ $('dashboard').style.display='none';
+ $('auth').style.display='block';
+ msg('লগআউট হয়েছে।');
 }
 
-async function createBusiness() {
-  const name = document.getElementById('businessName').value.trim();
-  if (!name) return msg('ব্যবসার নাম লিখুন।');
-
-  const {data, error} = await db.rpc('create_business', {p_name:name});
-  if (error) return msg('ব্যবসা তৈরি হয়নি: ' + error.message);
-
-  document.getElementById('businessName').value = '';
-  msg('ব্যবসা তৈরি হয়েছে!');
-  loadBusinesses();
+async function showDashboard(){
+ $('auth').style.display='none';
+ $('setup').style.display='none';
+ $('dashboard').style.display='block';
+ $('userEmail').textContent=currentUser.email;
+ await loadBusinesses();
 }
 
-async function loadBusinesses() {
-  const {data, error} = await db.from('businesses').select('id,name,created_at').order('created_at');
-  if (error) return msg('ব্যবসার তালিকা লোড হয়নি: ' + error.message);
-
-  document.getElementById('businessList').innerHTML =
-    data.length
-      ? data.map(b => `<div class="card"><strong>${escapeHtml(b.name)}</strong><p class="muted">ব্যবসার হিসাবের জায়গা</p></div>`).join('')
-      : '<p class="muted">এখনো কোনো ব্যবসা তৈরি হয়নি।</p>';
+async function loadBusinesses(){
+ const {data,error}=await db.from('businesses')
+  .select('id,name,created_at').order('created_at');
+ if(error)return msg('ব্যবসার তালিকা: '+error.message);
+ $('businessList').innerHTML=data.map(b=>
+  `<div class="item"><b>${escapeHtml(b.name)}</b><br>
+  <button class="small" onclick="selectBusiness('${b.id}')">এই ব্যবসা খুলুন</button></div>`
+ ).join('')||'<p class="muted">কোনো ব্যবসা নেই।</p>';
 }
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  })[c]);
+async function createBusiness(){
+ const name=$('businessName').value.trim();
+ if(!name)return msg('ব্যবসার নাম লিখুন।');
+ const {data,error}=await db.rpc('create_business',{p_name:name});
+ if(error)return msg(error.message);
+ $('businessName').value='';
+ msg('ব্যবসা তৈরি হয়েছে।');
+ await loadBusinesses();
 }
 
-async function logout() {
-  await db.auth.signOut();
-  document.getElementById('dashboard').style.display = 'none';
-  document.getElementById('auth').style.display = 'block';
-  msg('লগআউট হয়েছে।');
+async function selectBusiness(id){
+ const {data,error}=await db.from('businesses')
+  .select('id,name').eq('id',id).single();
+ if(error)return msg(error.message);
+ currentBusiness=data;
+ $('dashboard').style.display='none';
+ $('app').style.display='block';
+ $('businessTitle').textContent=data.name;
+ showPage('home');
+ await refreshAll();
 }
 
-db && db.auth.onAuthStateChange((event, session) => {
-  if (session) showDashboard(session.user);
+function backToBusinesses(){
+ currentBusiness=null;
+ $('app').style.display='none';
+ $('dashboard').style.display='block';
+ loadBusinesses();
+}
+
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.style.display='none');
+ $(id).style.display='block';
+ if(id==='stock')loadStock();
+ if(id==='customers')loadCustomers();
+ if(id==='ledger')loadLedger();
+ if(id==='home'||id==='report')refreshAll();
+}
+
+async function loadStock(){
+ const {data,error}=await db.from('inventory_items')
+  .select('*').eq('business_id',currentBusiness.id).order('name');
+ if(error)return msg(error.message);
+ items=data;
+ $('stockList').innerHTML=data.map(i=>
+ `<div class="item"><b>${escapeHtml(i.name)}</b>
+ <p>স্টক: ${money(i.quantity)} ${escapeHtml(i.unit||'')}</p>
+ <p>ক্রয়: ৳${money(i.purchase_price)} | বিক্রয়: ৳${money(i.selling_price)}</p>
+ <button class="small" onclick="adjustStock('${i.id}',1)">স্টক বাড়ান +</button>
+ <button class="small dark" onclick="adjustStock('${i.id}',-1)">স্টক কমান −</button>
+ </div>`
+ ).join('')||'<p class="muted">কোনো পণ্য যোগ করা হয়নি।</p>';
+}
+
+async function addItem(){
+ const name=$('itemName').value.trim();
+ const qty=Number($('itemQty').value);
+ const buy=Number($('itemBuy').value||0);
+ const sell=Number($('itemSell').value||0);
+ const unit=$('itemUnit').value.trim()||'pcs';
+ if(!name||!Number.isFinite(qty)||qty<0||buy<0||sell<0)
+  return msg('পণ্যের নাম ও সঠিক পরিমাণ/মূল্য দিন।');
+ const {error}=await db.from('inventory_items').insert({
+  business_id:currentBusiness.id,name,quantity:qty,unit,
+  purchase_price:buy,selling_price:sell
+ });
+ if(error)return msg(error.message);
+ ['itemName','itemQty','itemUnit','itemBuy','itemSell'].forEach(id=>$(id).value='');
+ msg('পণ্য যোগ হয়েছে।');
+ await loadStock();
+ await refreshAll();
+}
+
+async function adjustStock(id,direction){
+ const found=items.find(x=>x.id===id);
+ if(!found)return;
+ const answer=prompt('কত পরিমাণ স্টক '+(direction>0?'বাড়াবেন?':'কমাবেন?'));
+ if(answer===null)return;
+ const qty=Number(answer);
+ if(!Number.isFinite(qty)||qty<=0)return msg('সঠিক পরিমাণ লিখুন।');
+ const next=Number(found.quantity)+(qty*direction);
+ if(next<0)return msg('স্টক শূন্যের নিচে হতে পারবে না।');
+ const {error}=await db.from('inventory_items').update({quantity:next})
+  .eq('id',id).eq('business_id',currentBusiness.id);
+ if(error)return msg(error.message);
+ const movement=await db.from('stock_movements').insert({
+  business_id:currentBusiness.id,item_id:id,
+  movement_type:direction>0?'in':'out',quantity:qty,
+  note:'ম্যানুয়াল স্টক পরিবর্তন'
+ });
+ if(movement.error)return msg('স্টক বদলেছে, কিন্তু ইতিহাস সংরক্ষণ হয়নি: '+movement.error.message);
+ msg('স্টক আপডেট হয়েছে।');
+ await loadStock();
+ await refreshAll();
+}
+
+async function loadCustomers(){
+ const {data,error}=await db.from('customers')
+  .select('*').eq('business_id',currentBusiness.id).order('created_at',{ascending:false});
+ if(error)return msg(error.message);
+ customers=data;
+ $('customerList').innerHTML=data.map(c=>
+ `<div class="item"><b>${escapeHtml(c.name)}</b>
+ <p>মোবাইল: ${escapeHtml(c.phone||'নেই')}</p>
+ <p>ঠিকানা: ${escapeHtml(c.address||'নেই')}</p>
+ <p>বকেয়া: ৳${money(c.balance)}</p></div>`
+ ).join('')||'<p class="muted">কোনো কাস্টমার নেই।</p>';
+}
+
+async function addCustomer(){
+ const name=$('customerName').value.trim();
+ if(!name)return msg('কাস্টমারের নাম লিখুন।');
+ const {error}=await db.from('customers').insert({
+  business_id:currentBusiness.id,name,
+  phone:$('customerPhone').value.trim(),
+  address:$('customerAddress').value.trim()
+ });
+ if(error)return msg(error.message);
+ ['customerName','customerPhone','customerAddress'].forEach(id=>$(id).value='');
+ msg('কাস্টমার যোগ হয়েছে।');
+ await loadCustomers();
+ await refreshAll();
+}
+
+async function loadLedger(){
+ const {data,error}=await db.from('ledger_entries')
+  .select('*').eq('business_id',currentBusiness.id).order('created_at',{ascending:false});
+ if(error)return msg(error.message);
+ entries=data;
+ $('ledgerList').innerHTML=data.map(e=>
+ `<div class="item"><b>${e.entry_type==='income'?'আয়':'ব্যয়'}</b>
+ <p>৳${money(e.amount)} — ${escapeHtml(e.description||'বিবরণ নেই')}</p>
+ <p class="muted">${new Date(e.created_at).toLocaleString('bn-BD')}</p></div>`
+ ).join('')||'<p class="muted">কোনো লেনদেন নেই।</p>';
+}
+
+async function addEntry(){
+ const amount=Number($('entryAmount').value);
+ const type=$('entryType').value;
+ const description=$('entryDescription').value.trim();
+ if(!Number.isFinite(amount)||amount<=0)return msg('সঠিক টাকার পরিমাণ দিন।');
+ const {error}=await db.from('ledger_entries').insert({
+  business_id:currentBusiness.id,entry_type:type,amount,description
+ });
+ if(error)return msg(error.message);
+ $('entryAmount').value='';
+ $('entryDescription').value='';
+ msg('হিসাব সংরক্ষণ হয়েছে।');
+ await loadLedger();
+ await refreshAll();
+}
+
+async function refreshAll(){
+ if(!currentBusiness)return;
+ const [a,b,c]=await Promise.all([
+  db.from('inventory_items').select('id').eq('business_id',currentBusiness.id),
+  db.from('customers').select('id').eq('business_id',currentBusiness.id),
+  db.from('ledger_entries').select('entry_type,amount').eq('business_id',currentBusiness.id)
+ ]);
+ if(a.error||b.error||c.error)return msg('সারসংক্ষেপ লোড হয়নি: '+(a.error||b.error||c.error).message);
+ const income=c.data.filter(x=>x.entry_type==='income').reduce((s,x)=>s+Number(x.amount),0);
+ const expense=c.data.filter(x=>x.entry_type==='expense').reduce((s,x)=>s+Number(x.amount),0);
+ $('totalItems').textContent=a.data.length;
+ $('totalCustomers').textContent=b.data.length;
+ $('totalIncome').textContent=money(income);
+ $('totalExpense').textContent=money(expense);
+ $('reportIncome').textContent=money(income);
+ $('reportExpense').textContent=money(expense);
+ $('profit').textContent=money(income-expense);
+}
+
+window.addEventListener('load',()=>{
+ const u=localStorage.getItem('hk_url');
+ const k=localStorage.getItem('hk_key');
+ if(u&&k){
+  $('url').value=u;
+  $('key').value=k;
+  db=supabase.createClient(u,k);
+  $('setup').style.display='none';
+  checkSession();
+ }
 });
 </script>
 </body>
