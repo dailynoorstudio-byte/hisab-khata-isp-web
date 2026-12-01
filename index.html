@@ -22,9 +22,12 @@ button.small{padding:7px 10px;font-size:13px}
 .item{border-bottom:1px solid #e2e8f0;padding:12px 0}
 .muted{color:#64748b;font-size:14px}
 .stat{background:#e7f5ef;padding:15px;border-radius:10px}
+.stat.warning{background:#fff1e8}
 #app,#dashboard{display:none}
 #message{color:#b42318;padding:10px;white-space:pre-wrap}
 h3{margin-top:0}
+.page{display:none}
+.history{background:#f8fafc;padding:10px;border-radius:8px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -76,11 +79,12 @@ h3{margin-top:0}
 <h3>ব্যবসার সারসংক্ষেপ</h3>
 <div class="stat">মোট পণ্য: <b id="totalItems">0</b></div><br>
 <div class="stat">মোট কাস্টমার: <b id="totalCustomers">0</b></div><br>
+<div class="stat warning">গ্রাহকদের কাছে মোট বকেয়া: ৳<b id="totalDue">0</b></div><br>
 <div class="stat">মোট আয়: ৳<b id="totalIncome">0</b></div><br>
 <div class="stat">মোট খরচ: ৳<b id="totalExpense">0</b></div>
 </div>
 
-<div id="stock" class="card page" style="display:none">
+<div id="stock" class="card page">
 <h3>📦 মালামালের স্টক</h3>
 <input id="itemName" placeholder="পণ্যের নাম">
 <input id="itemQty" type="number" min="0" placeholder="পরিমাণ">
@@ -92,17 +96,17 @@ h3{margin-top:0}
 <div id="stockList"></div>
 </div>
 
-<div id="customers" class="card page" style="display:none">
+<div id="customers" class="card page">
 <h3>👥 কাস্টমার</h3>
 <input id="customerName" placeholder="কাস্টমারের নাম">
 <input id="customerPhone" placeholder="মোবাইল নম্বর">
 <input id="customerAddress" placeholder="ঠিকানা">
 <button onclick="addCustomer()">কাস্টমার যোগ করুন</button>
-<h3>কাস্টমার তালিকা</h3>
+<h3>কাস্টমার তালিকা ও বাকি হিসাব</h3>
 <div id="customerList"></div>
 </div>
 
-<div id="ledger" class="card page" style="display:none">
+<div id="ledger" class="card page">
 <h3>💰 আয়-ব্যয়ের হিসাব</h3>
 <select id="entryType">
 <option value="income">আয়</option>
@@ -115,7 +119,7 @@ h3{margin-top:0}
 <div id="ledgerList"></div>
 </div>
 
-<div id="report" class="card page" style="display:none">
+<div id="report" class="card page">
 <h3>📊 লাভ-ক্ষতির রিপোর্ট</h3>
 <p>মোট আয়: ৳<b id="reportIncome">0</b></p>
 <p>মোট ব্যয়: ৳<b id="reportExpense">0</b></p>
@@ -140,6 +144,7 @@ const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('en-IN');
 
 function msg(t){$('message').textContent=t}
+
 function escapeHtml(s){
  return String(s??'').replace(/[&<>"']/g,c=>({
  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -171,9 +176,12 @@ async function checkSession(){
 async function signUp(){
  const email=$('email').value.trim();
  const password=$('password').value;
- if(!email||password.length<6)return msg('Gmail ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');
+ if(!email||password.length<6)
+  return msg('Gmail ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');
+
  const {data,error}=await db.auth.signUp({email,password});
  if(error)return msg(error.message);
+
  if(data.session){
   currentUser=data.user;
   showDashboard();
@@ -212,26 +220,70 @@ async function loadBusinesses(){
  const {data,error}=await db.from('businesses')
   .select('id,name,created_at').order('created_at');
  if(error)return msg('ব্যবসার তালিকা: '+error.message);
- $('businessList').innerHTML=data.map(b=>
-  `<div class="item"><b>${escapeHtml(b.name)}</b><br>
-  <button class="small" onclick="selectBusiness('${b.id}')">এই ব্যবসা খুলুন</button></div>`
- ).join('')||'<p class="muted">কোনো ব্যবসা নেই।</p>';
+
+ const {data:members,error:memberError}=await db
+  .from('business_members')
+  .select('business_id,role')
+  .eq('user_id',currentUser.id);
+
+ if(memberError)return msg('ব্যবসার অনুমতি যাচাই হয়নি: '+memberError.message);
+
+ $('businessList').innerHTML=data.map(b=>{
+  const role=members.find(m=>m.business_id===b.id)?.role;
+  return `<div class="item">
+  <b>${escapeHtml(b.name)}</b><br>
+  <button class="small" onclick="selectBusiness('${b.id}')">এই ব্যবসা খুলুন</button>
+  ${role==='owner'?`<button class="small red" onclick="deleteBusiness('${b.id}')">ব্যবসা ডিলিট</button>`:''}
+  </div>`;
+ }).join('')||'<p class="muted">কোনো ব্যবসা নেই।</p>';
 }
 
 async function createBusiness(){
  const name=$('businessName').value.trim();
  if(!name)return msg('ব্যবসার নাম লিখুন।');
+
  const {data,error}=await db.rpc('create_business',{p_name:name});
  if(error)return msg(error.message);
+
  $('businessName').value='';
  msg('ব্যবসা তৈরি হয়েছে।');
+ await loadBusinesses();
+}
+
+async function deleteBusiness(id){
+ const {data,error:fetchError}=await db.from('businesses')
+  .select('name').eq('id',id).single();
+
+ if(fetchError)return msg(fetchError.message);
+
+ const name=data.name;
+ const answer=prompt(
+  'সতর্কতা! এই ব্যবসার সব হিসাব মুছে যাবে।\nনিশ্চিত করতে ব্যবসার নামটি লিখুন:\n'+name
+ );
+
+ if(answer===null)return;
+ if(answer.trim()!==name)
+  return msg('ব্যবসার নাম মেলেনি। ডিলিট করা হয়নি।');
+
+ if(!confirm('আপনি কি সত্যিই এই ব্যবসাটি এবং এর সব হিসাব মুছতে চান?'))
+  return;
+
+ const {error}=await db.rpc('delete_business',{
+  p_business_id:id
+ });
+
+ if(error)return msg('ডিলিট করা যায়নি: '+error.message);
+
+ msg('ব্যবসাটি ডিলিট হয়েছে।');
  await loadBusinesses();
 }
 
 async function selectBusiness(id){
  const {data,error}=await db.from('businesses')
   .select('id,name').eq('id',id).single();
+
  if(error)return msg(error.message);
+
  currentBusiness=data;
  $('dashboard').style.display='none';
  $('app').style.display='block';
@@ -250,6 +302,7 @@ function backToBusinesses(){
 function showPage(id){
  document.querySelectorAll('.page').forEach(p=>p.style.display='none');
  $(id).style.display='block';
+
  if(id==='stock')loadStock();
  if(id==='customers')loadCustomers();
  if(id==='ledger')loadLedger();
@@ -259,10 +312,13 @@ function showPage(id){
 async function loadStock(){
  const {data,error}=await db.from('inventory_items')
   .select('*').eq('business_id',currentBusiness.id).order('name');
+
  if(error)return msg(error.message);
  items=data;
+
  $('stockList').innerHTML=data.map(i=>
- `<div class="item"><b>${escapeHtml(i.name)}</b>
+ `<div class="item">
+ <b>${escapeHtml(i.name)}</b>
  <p>স্টক: ${money(i.quantity)} ${escapeHtml(i.unit||'')}</p>
  <p>ক্রয়: ৳${money(i.purchase_price)} | বিক্রয়: ৳${money(i.selling_price)}</p>
  <button class="small" onclick="adjustStock('${i.id}',1)">স্টক বাড়ান +</button>
@@ -277,14 +333,20 @@ async function addItem(){
  const buy=Number($('itemBuy').value||0);
  const sell=Number($('itemSell').value||0);
  const unit=$('itemUnit').value.trim()||'pcs';
+
  if(!name||!Number.isFinite(qty)||qty<0||buy<0||sell<0)
   return msg('পণ্যের নাম ও সঠিক পরিমাণ/মূল্য দিন।');
+
  const {error}=await db.from('inventory_items').insert({
   business_id:currentBusiness.id,name,quantity:qty,unit,
   purchase_price:buy,selling_price:sell
  });
+
  if(error)return msg(error.message);
- ['itemName','itemQty','itemUnit','itemBuy','itemSell'].forEach(id=>$(id).value='');
+
+ ['itemName','itemQty','itemUnit','itemBuy','itemSell']
+  .forEach(id=>$(id).value='');
+
  msg('পণ্য যোগ হয়েছে।');
  await loadStock();
  await refreshAll();
@@ -293,63 +355,179 @@ async function addItem(){
 async function adjustStock(id,direction){
  const found=items.find(x=>x.id===id);
  if(!found)return;
+
  const answer=prompt('কত পরিমাণ স্টক '+(direction>0?'বাড়াবেন?':'কমাবেন?'));
  if(answer===null)return;
+
  const qty=Number(answer);
- if(!Number.isFinite(qty)||qty<=0)return msg('সঠিক পরিমাণ লিখুন।');
+ if(!Number.isFinite(qty)||qty<=0)
+  return msg('সঠিক পরিমাণ লিখুন।');
+
  const next=Number(found.quantity)+(qty*direction);
  if(next<0)return msg('স্টক শূন্যের নিচে হতে পারবে না।');
+
  const {error}=await db.from('inventory_items').update({quantity:next})
   .eq('id',id).eq('business_id',currentBusiness.id);
+
  if(error)return msg(error.message);
+
  const movement=await db.from('stock_movements').insert({
   business_id:currentBusiness.id,item_id:id,
   movement_type:direction>0?'in':'out',quantity:qty,
   note:'ম্যানুয়াল স্টক পরিবর্তন'
  });
- if(movement.error)return msg('স্টক বদলেছে, কিন্তু ইতিহাস সংরক্ষণ হয়নি: '+movement.error.message);
+
+ if(movement.error)
+  return msg('স্টক বদলেছে, কিন্তু ইতিহাস সংরক্ষণ হয়নি: '+movement.error.message);
+
  msg('স্টক আপডেট হয়েছে।');
  await loadStock();
  await refreshAll();
 }
 
+/* কাস্টমার ও বাকি হিসাব */
+
 async function loadCustomers(){
  const {data,error}=await db.from('customers')
-  .select('*').eq('business_id',currentBusiness.id).order('created_at',{ascending:false});
+  .select('*').eq('business_id',currentBusiness.id)
+  .order('created_at',{ascending:false});
+
  if(error)return msg(error.message);
  customers=data;
+
  $('customerList').innerHTML=data.map(c=>
- `<div class="item"><b>${escapeHtml(c.name)}</b>
+ `<div class="item">
+ <b>${escapeHtml(c.name)}</b>
  <p>মোবাইল: ${escapeHtml(c.phone||'নেই')}</p>
  <p>ঠিকানা: ${escapeHtml(c.address||'নেই')}</p>
- <p>বকেয়া: ৳${money(c.balance)}</p></div>`
+ <p><b>বর্তমান বকেয়া: ৳${money(c.balance)}</b></p>
+ <button class="small" onclick="addCustomerDue('${c.id}')">বাকি যোগ করুন +</button>
+ <button class="small dark" onclick="receiveCustomerPayment('${c.id}')">টাকা জমা নিন</button>
+ <button class="small" onclick="showCustomerPayments('${c.id}')">জমার ইতিহাস</button>
+ <div id="payments-${c.id}"></div>
+ </div>`
  ).join('')||'<p class="muted">কোনো কাস্টমার নেই।</p>';
 }
 
 async function addCustomer(){
  const name=$('customerName').value.trim();
  if(!name)return msg('কাস্টমারের নাম লিখুন।');
+
  const {error}=await db.from('customers').insert({
   business_id:currentBusiness.id,name,
   phone:$('customerPhone').value.trim(),
   address:$('customerAddress').value.trim()
  });
+
  if(error)return msg(error.message);
- ['customerName','customerPhone','customerAddress'].forEach(id=>$(id).value='');
+
+ ['customerName','customerPhone','customerAddress']
+  .forEach(id=>$(id).value='');
+
  msg('কাস্টমার যোগ হয়েছে।');
  await loadCustomers();
  await refreshAll();
 }
 
+async function addCustomerDue(id){
+ const c=customers.find(x=>x.id===id);
+ if(!c)return;
+
+ const answer=prompt('কত টাকা বাকি যোগ করবেন?');
+ if(answer===null)return;
+
+ const amount=Number(answer);
+ if(!Number.isFinite(amount)||amount<=0)
+  return msg('সঠিক টাকার পরিমাণ লিখুন।');
+
+ const {error}=await db.from('customers')
+  .update({balance:Number(c.balance||0)+amount})
+  .eq('id',id)
+  .eq('business_id',currentBusiness.id);
+
+ if(error)return msg('বাকি যোগ হয়নি: '+error.message);
+
+ msg('গ্রাহকের বাকি যোগ হয়েছে।');
+ await loadCustomers();
+ await refreshAll();
+}
+
+async function receiveCustomerPayment(id){
+ const c=customers.find(x=>x.id===id);
+ if(!c)return;
+
+ const due=Number(c.balance||0);
+ if(due<=0)return msg('এই গ্রাহকের কোনো বকেয়া নেই।');
+
+ const answer=prompt('কত টাকা জমা নিয়েছেন?');
+ if(answer===null)return;
+
+ const amount=Number(answer);
+ if(!Number.isFinite(amount)||amount<=0)
+  return msg('সঠিক টাকার পরিমাণ লিখুন।');
+
+ if(amount>due)
+  return msg('জমার পরিমাণ বকেয়ার চেয়ে বেশি হতে পারবে না।');
+
+ const note=prompt('জমার বিবরণ লিখুন (ইচ্ছা হলে ফাঁকা রাখুন):');
+ if(note===null)return;
+
+ const {error}=await db.rpc('record_customer_payment',{
+  p_customer_id:id,
+  p_amount:amount,
+  p_note:note.trim()||null
+ });
+
+ if(error)return msg('জমা সংরক্ষণ হয়নি: '+error.message);
+
+ msg('টাকা জমা সফলভাবে সংরক্ষণ হয়েছে।');
+ await loadCustomers();
+ await refreshAll();
+}
+
+async function showCustomerPayments(id){
+ const box=$('payments-'+id);
+ if(!box)return;
+
+ box.innerHTML='<p class="muted">ইতিহাস লোড হচ্ছে...</p>';
+
+ const {data,error}=await db.from('customer_payments')
+  .select('*')
+  .eq('business_id',currentBusiness.id)
+  .eq('customer_id',id)
+  .order('created_at',{ascending:false});
+
+ if(error){
+  box.textContent='ইতিহাস পাওয়া যায়নি: '+error.message;
+  return;
+ }
+
+ box.innerHTML='<div class="history"><b>টাকা জমার ইতিহাস</b>'+
+ (data.length?data.map(p=>
+  `<div class="item">
+  <b>জমা: ৳${money(p.amount)}</b>
+  <p>${escapeHtml(p.note||'বিবরণ নেই')}</p>
+  <p class="muted">${new Date(p.created_at).toLocaleString('bn-BD')}</p>
+  </div>`
+ ).join(''):'<p class="muted">এখনো কোনো জমা নেই।</p>')+'</div>';
+}
+
+/* আয়-ব্যয় */
+
 async function loadLedger(){
  const {data,error}=await db.from('ledger_entries')
-  .select('*').eq('business_id',currentBusiness.id).order('created_at',{ascending:false});
+  .select('*').eq('business_id',currentBusiness.id)
+  .order('created_at',{ascending:false});
+
  if(error)return msg(error.message);
  entries=data;
+
  $('ledgerList').innerHTML=data.map(e=>
- `<div class="item"><b>${e.entry_type==='income'?'আয়':'ব্যয়'}</b>
+ `<div class="item">
+ <b>${e.entry_type==='income'?'আয়':'ব্যয়'}</b>
  <p>৳${money(e.amount)} — ${escapeHtml(e.description||'বিবরণ নেই')}</p>
- <p class="muted">${new Date(e.created_at).toLocaleString('bn-BD')}</p></div>`
+ <p class="muted">${new Date(e.created_at).toLocaleString('bn-BD')}</p>
+ </div>`
  ).join('')||'<p class="muted">কোনো লেনদেন নেই।</p>';
 }
 
@@ -357,30 +535,52 @@ async function addEntry(){
  const amount=Number($('entryAmount').value);
  const type=$('entryType').value;
  const description=$('entryDescription').value.trim();
- if(!Number.isFinite(amount)||amount<=0)return msg('সঠিক টাকার পরিমাণ দিন।');
+
+ if(!Number.isFinite(amount)||amount<=0)
+  return msg('সঠিক টাকার পরিমাণ দিন।');
+
  const {error}=await db.from('ledger_entries').insert({
   business_id:currentBusiness.id,entry_type:type,amount,description
  });
+
  if(error)return msg(error.message);
+
  $('entryAmount').value='';
  $('entryDescription').value='';
+
  msg('হিসাব সংরক্ষণ হয়েছে।');
  await loadLedger();
  await refreshAll();
 }
 
+/* ড্যাশবোর্ড ও রিপোর্ট */
+
 async function refreshAll(){
  if(!currentBusiness)return;
+
  const [a,b,c]=await Promise.all([
-  db.from('inventory_items').select('id').eq('business_id',currentBusiness.id),
-  db.from('customers').select('id').eq('business_id',currentBusiness.id),
-  db.from('ledger_entries').select('entry_type,amount').eq('business_id',currentBusiness.id)
+  db.from('inventory_items').select('id')
+   .eq('business_id',currentBusiness.id),
+  db.from('customers').select('id,balance')
+   .eq('business_id',currentBusiness.id),
+  db.from('ledger_entries').select('entry_type,amount')
+   .eq('business_id',currentBusiness.id)
  ]);
- if(a.error||b.error||c.error)return msg('সারসংক্ষেপ লোড হয়নি: '+(a.error||b.error||c.error).message);
- const income=c.data.filter(x=>x.entry_type==='income').reduce((s,x)=>s+Number(x.amount),0);
- const expense=c.data.filter(x=>x.entry_type==='expense').reduce((s,x)=>s+Number(x.amount),0);
+
+ if(a.error||b.error||c.error)
+  return msg('সারসংক্ষেপ লোড হয়নি: '+(a.error||b.error||c.error).message);
+
+ const income=c.data.filter(x=>x.entry_type==='income')
+  .reduce((s,x)=>s+Number(x.amount),0);
+
+ const expense=c.data.filter(x=>x.entry_type==='expense')
+  .reduce((s,x)=>s+Number(x.amount),0);
+
+ const due=b.data.reduce((s,x)=>s+Number(x.balance||0),0);
+
  $('totalItems').textContent=a.data.length;
  $('totalCustomers').textContent=b.data.length;
+ $('totalDue').textContent=money(due);
  $('totalIncome').textContent=money(income);
  $('totalExpense').textContent=money(expense);
  $('reportIncome').textContent=money(income);
@@ -391,6 +591,7 @@ async function refreshAll(){
 window.addEventListener('load',()=>{
  const u=localStorage.getItem('hk_url');
  const k=localStorage.getItem('hk_key');
+
  if(u&&k){
   $('url').value=u;
   $('key').value=k;
