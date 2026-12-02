@@ -37,7 +37,7 @@ button.dark{background:#334155}button.red{background:#b42318}button.small{paddin
 <section id="dashboard" class="card"><h3>স্বাগতম</h3><p id="userEmail" class="muted"></p><h3>আপনার ব্যবসা</h3><input id="businessName" placeholder="ব্যবসার নাম"><button onclick="createBusiness()">ব্যবসা তৈরি করুন</button><div id="businessList"></div><button class="dark" onclick="logout()">লগআউট</button></section>
 <section id="app">
 <div class="card"><h3 id="businessTitle">ব্যবসার হিসাব</h3><button class="dark small" onclick="backToBusinesses()">ব্যবসা পরিবর্তন</button><div class="nav">
-<button onclick="showPage('home')">🏠 ড্যাশবোর্ড</button><button onclick="showPage('stock')">📦 মালামালের স্টক</button><button onclick="showPage('customers')">👥 কাস্টমার</button><button onclick="showPage('ledger')">💰 আয়-ব্যয়</button><button onclick="showPage('report')">📊 লাভ-ক্ষতি</button><button onclick="showPage('mapPage')">🗺️ লাইভ লোকেশন</button></div></div>
+<button onclick="showPage('home')">🏠 ড্যাশবোর্ড</button><button onclick="showPage('stock')">📦 মালামালের স্টক</button><button onclick="showPage('customers')">👥 কাস্টমার</button><button onclick="showPage('ledger')">💰 আয়-ব্যয়</button><button onclick="showPage('report')">📊 লাভ-ক্ষতি</button><button onclick="showPage('billing')">🧾 মাসিক বিল</button><button onclick="showPage('mapPage')">🗺️ লাইভ লোকেশন</button></div></div>
 <div id="home" class="card page"><h3>ব্যবসার সারসংক্ষেপ</h3><div class="stat">মোট পণ্য: <b id="totalItems">0</b></div><br><div class="stat">মোট কাস্টমার: <b id="totalCustomers">0</b></div><br><div class="stat">🟢 চালু সংযোগ: <b id="activeConnections">0</b></div><br><div class="stat inactive">🔴 বন্ধ সংযোগ: <b id="inactiveConnections">0</b></div><br><div class="stat suspended">🟠 স্থগিত সংযোগ: <b id="suspendedConnections">0</b></div><br><div class="stat warning">গ্রাহকদের কাছে মোট বকেয়া: ৳<b id="totalDue">0</b></div><br><div class="stat">মোট আয়: ৳<b id="totalIncome">0</b></div><br><div class="stat">মোট খরচ: ৳<b id="totalExpense">0</b></div></div>
 <div id="stock" class="card page"><h3>📦 মালামালের স্টক</h3><input id="itemName" placeholder="পণ্যের নাম"><input id="itemQty" type="number" min="0" placeholder="পরিমাণ"><input id="itemUnit" placeholder="একক (pcs, meter, box)"><input id="itemBuy" type="number" min="0" placeholder="ক্রয়মূল্য"><input id="itemSell" type="number" min="0" placeholder="বিক্রয়মূল্য"><button onclick="addItem()">পণ্য যোগ করুন</button><h3>পণ্যের তালিকা</h3><div id="stockList"></div></div>
 <div id="customers" class="card page">
@@ -52,6 +52,13 @@ button.dark{background:#334155}button.red{background:#b42318}button.small{paddin
 <label class="form-label">অতিরিক্ত মন্তব্য</label><textarea id="customerNote" placeholder="প্রয়োজনীয় কোনো তথ্য থাকলে লিখুন"></textarea><button id="addCustomerButton" onclick="saveCustomer()">গ্রাহক সংরক্ষণ করুন</button><button id="cancelEditButton" class="dark" onclick="cancelCustomerEdit()" style="display:none">এডিট বাতিল করুন</button><hr><h3>কাস্টমার তালিকা ও বাকি হিসাব</h3><div id="customerList"></div></div>
 <div id="ledger" class="card page"><h3>💰 আয়-ব্যয়ের হিসাব</h3><select id="entryType"><option value="income">আয়</option><option value="expense">ব্যয়</option></select><input id="entryAmount" type="number" min="0.01" step="0.01" placeholder="টাকার পরিমাণ"><input id="entryDescription" placeholder="বিবরণ"><button onclick="addEntry()">হিসাব সংরক্ষণ করুন</button><h3>লেনদেনের তালিকা</h3><div id="ledgerList"></div></div>
 <div id="report" class="card page"><h3>📊 লাভ-ক্ষতির রিপোর্ট</h3><p>মোট আয়: ৳<b id="reportIncome">0</b></p><p>মোট ব্যয়: ৳<b id="reportExpense">0</b></p><hr><h3>নিট ফলাফল: ৳<span id="profit">0</span></h3><p class="muted">এটি আয় ও ব্যয়ের সাধারণ পার্থক্য।</p></div>
+<div id="billing" class="card page">
+<h3>🧾 মাসিক ইন্টারনেট বিল</h3>
+<div class="map-info"><label class="form-label">বিলের মাস নির্বাচন করুন</label><input id="billMonth" type="month"><button onclick="generateMonthlyBills()">এই মাসের বিল তৈরি করুন</button><button class="dark" onclick="loadMonthlyBills()">বিল রিফ্রেশ</button><p class="muted">একই গ্রাহকের একই মাসের বিল দ্বিতীয়বার তৈরি হবে না।</p></div>
+<div class="stat">মোট বিল: ৳<b id="billTotal">0</b></div><br><div class="stat warning">মোট বকেয়া: ৳<b id="billDue">0</b></div><br><div class="stat">মোট জমা: ৳<b id="billPaid">0</b></div>
+<label class="form-label">বিলের অবস্থা অনুযায়ী দেখুন</label><select id="billStatusFilter" onchange="renderMonthlyBills()"><option value="all">সব বিল</option><option value="unpaid">অপরিশোধিত</option><option value="partial">আংশিক জমা</option><option value="paid">পরিশোধিত</option></select>
+<h3>গ্রাহকদের মাসিক বিলের তালিকা</h3><div id="monthlyBillList"></div>
+</div>
 <div id="mapPage" class="card page">
 <h3>🗺️ লাইভ লোকেশন ও ফাইবার ম্যাপ</h3><div class="map-info"><b>📍 GPS অবস্থান</b><p id="gpsStatus" class="muted">GPS এখন বন্ধ আছে।</p><button onclick="startMyLocation()">আমার লাইভ লোকেশন চালু</button><button class="dark" onclick="stopMyLocation()">লোকেশন বন্ধ</button><button class="dark" onclick="centerMyLocation()">আমার অবস্থানে যান</button></div>
 <div id="fiberMap"></div>
@@ -82,7 +89,7 @@ async function createBusiness(){const name=$('businessName').value.trim();if(!na
 async function deleteBusiness(id){const {data,error}=await db.from('businesses').select('name').eq('id',id).single();if(error)return msg(error.message);const answer=prompt('নিশ্চিত করতে ব্যবসার নাম লিখুন:\n'+data.name);if(answer===null)return;if(answer.trim()!==data.name)return msg('নাম মেলেনি।');if(!confirm('এই ব্যবসার সব হিসাব মুছে যাবে। নিশ্চিত?'))return;const {error:e}=await db.rpc('delete_business',{p_business_id:id});if(e)return msg(e.message);msg('ব্যবসাটি ডিলিট হয়েছে।');await loadBusinesses()}
 async function selectBusiness(id){const {data,error}=await db.from('businesses').select('id,name').eq('id',id).single();if(error)return msg(error.message);currentBusiness=data;$('dashboard').style.display='none';$('app').style.display='block';$('businessTitle').textContent=data.name;showPage('home');await refreshAll()}
 function backToBusinesses(){stopMyLocation();stopStaffRealtime();currentBusiness=null;editingCustomerId=null;$('app').style.display='none';$('dashboard').style.display='block';loadBusinesses()}
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.style.display='none');$(id).style.display='block';if(id==='stock')loadStock();if(id==='customers')loadCustomers();if(id==='ledger')loadLedger();if(id==='home'||id==='report')refreshAll();if(id==='mapPage'){initMapPage();setTimeout(()=>{if(map)map.invalidateSize(true)},350)}}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.style.display='none');$(id).style.display='block';if(id==='stock')loadStock();if(id==='customers')loadCustomers();if(id==='ledger')loadLedger();if(id==='home'||id==='report')refreshAll();if(id==='billing'){setDefaultBillMonth();loadMonthlyBills()}if(id==='mapPage'){initMapPage();setTimeout(()=>{if(map)map.invalidateSize(true)},350)}}
 async function loadStock(){const {data,error}=await db.from('inventory_items').select('*').eq('business_id',currentBusiness.id).order('name');if(error)return msg(error.message);items=data;$('stockList').innerHTML=data.map(i=>`<div class="item"><b>${escapeHtml(i.name)}</b><p>স্টক: ${money(i.quantity)} ${escapeHtml(i.unit||'')}</p><p>ক্রয়: ৳${money(i.purchase_price)} | বিক্রয়: ৳${money(i.selling_price)}</p><button class="small" onclick="adjustStock('${i.id}',1)">স্টক বাড়ান +</button><button class="small dark" onclick="adjustStock('${i.id}',-1)">স্টক কমান −</button></div>`).join('')||'<p class="muted">কোনো পণ্য নেই।</p>'}
 async function addItem(){const name=$('itemName').value.trim(),qty=Number($('itemQty').value),buy=Number($('itemBuy').value||0),sell=Number($('itemSell').value||0),unit=$('itemUnit').value.trim()||'pcs';if(!name||!Number.isFinite(qty)||qty<0||buy<0||sell<0)return msg('সঠিক পণ্যের তথ্য দিন।');const {error}=await db.from('inventory_items').insert({business_id:currentBusiness.id,name,quantity:qty,unit,purchase_price:buy,selling_price:sell});if(error)return msg(error.message);['itemName','itemQty','itemUnit','itemBuy','itemSell'].forEach(id=>$(id).value='');msg('পণ্য যোগ হয়েছে।');await loadStock();await refreshAll()}
 async function adjustStock(id,direction){const found=items.find(x=>x.id===id);if(!found)return;const answer=prompt('কত পরিমাণ স্টক '+(direction>0?'বাড়াবেন?':'কমাবেন?'));if(answer===null)return;const qty=Number(answer);if(!Number.isFinite(qty)||qty<=0)return msg('সঠিক পরিমাণ লিখুন।');const next=Number(found.quantity)+(qty*direction);if(next<0)return msg('স্টক শূন্যের নিচে হতে পারবে না।');const {error}=await db.from('inventory_items').update({quantity:next}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg(error.message);const movement=await db.from('stock_movements').insert({business_id:currentBusiness.id,item_id:id,movement_type:direction>0?'in':'out',quantity:qty,note:'ম্যানুয়াল স্টক পরিবর্তন'});if(movement.error)return msg('স্টক বদলেছে, ইতিহাস হয়নি: '+movement.error.message);msg('স্টক আপডেট হয়েছে।');await loadStock();await refreshAll()}
@@ -98,6 +105,54 @@ async function showCustomerPayments(id){const box=$('payments-'+id);if(!box)retu
 async function loadLedger(){const {data,error}=await db.from('ledger_entries').select('*').eq('business_id',currentBusiness.id).order('created_at',{ascending:false});if(error)return msg(error.message);entries=data;$('ledgerList').innerHTML=data.map(e=>`<div class="item"><b>${e.entry_type==='income'?'আয়':'ব্যয়'}</b><p>৳${money(e.amount)} — ${escapeHtml(e.description||'বিবরণ নেই')}</p><p class="muted">${new Date(e.created_at).toLocaleString('bn-BD')}</p></div>`).join('')||'<p>কোনো লেনদেন নেই।</p>'}
 async function addEntry(){const amount=Number($('entryAmount').value),type=$('entryType').value,description=$('entryDescription').value.trim();if(!Number.isFinite(amount)||amount<=0)return msg('সঠিক টাকার পরিমাণ দিন।');const {error}=await db.from('ledger_entries').insert({business_id:currentBusiness.id,entry_type:type,amount,description});if(error)return msg(error.message);$('entryAmount').value='';$('entryDescription').value='';msg('হিসাব সংরক্ষণ হয়েছে।');await loadLedger();await refreshAll()}
 async function refreshAll(){if(!currentBusiness)return;const [a,b,c]=await Promise.all([db.from('inventory_items').select('id').eq('business_id',currentBusiness.id),db.from('customers').select('id,balance,connection_status').eq('business_id',currentBusiness.id),db.from('ledger_entries').select('entry_type,amount').eq('business_id',currentBusiness.id)]);if(a.error||b.error||c.error)return msg('সারসংক্ষেপ লোড হয়নি: '+(a.error||b.error||c.error).message);const income=c.data.filter(x=>x.entry_type==='income').reduce((s,x)=>s+Number(x.amount),0),expense=c.data.filter(x=>x.entry_type==='expense').reduce((s,x)=>s+Number(x.amount),0),due=b.data.reduce((s,x)=>s+Number(x.balance||0),0);$('totalItems').textContent=a.data.length;$('totalCustomers').textContent=b.data.length;$('activeConnections').textContent=b.data.filter(x=>(x.connection_status||'active')==='active').length;$('inactiveConnections').textContent=b.data.filter(x=>x.connection_status==='inactive').length;$('suspendedConnections').textContent=b.data.filter(x=>x.connection_status==='suspended').length;$('totalDue').textContent=money(due);$('totalIncome').textContent=money(income);$('totalExpense').textContent=money(expense);$('reportIncome').textContent=money(income);$('reportExpense').textContent=money(expense);$('profit').textContent=money(income-expense)}
+
+/* MONTHLY INTERNET BILLING */
+function currentMonthKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function setDefaultBillMonth(){if(!$('billMonth').value)$('billMonth').value=currentMonthKey()}
+function monthDate(key){return /^\d{4}-\d{2}$/.test(key)?key+'-01':null}
+function billStatus(b){const paid=Number(b.paid_amount||0),amount=Number(b.amount||0);if(paid>=amount&&amount>0)return 'paid';if(paid>0)return 'partial';return 'unpaid'}
+async function generateMonthlyBills(){
+ const key=$('billMonth').value,month=monthDate(key);if(!month)return msg('বিলের মাস নির্বাচন করুন।');
+ const [cr,br]=await Promise.all([
+  db.from('customers').select('id,name,monthly_bill,billing_day,connection_status').eq('business_id',currentBusiness.id),
+  db.from('monthly_bills').select('customer_id').eq('business_id',currentBusiness.id).eq('bill_month',month)
+ ]);
+ if(cr.error||br.error)return msg('বিল তৈরির আগে তথ্য পাওয়া যায়নি: '+(cr.error||br.error).message);
+ const exists=new Set((br.data||[]).map(x=>x.customer_id));
+ const eligible=(cr.data||[]).filter(c=>Number(c.monthly_bill)>0&&(c.connection_status||'active')==='active'&&!exists.has(c.id));
+ if(!eligible.length){msg('এই মাসে নতুন বিল তৈরির মতো কোনো গ্রাহক নেই। আগের বিল থাকলে তা অপরিবর্তিত আছে।');await loadMonthlyBills();return}
+ const [year,mon]=key.split('-').map(Number),lastDay=new Date(year,mon,0).getDate();
+ const rows=eligible.map(c=>{const day=Math.min(Math.max(Number(c.billing_day||1),1),lastDay);return {business_id:currentBusiness.id,customer_id:c.id,bill_month:month,amount:Number(c.monthly_bill),paid_amount:0,due_date:`${key}-${String(day).padStart(2,'0')}`,created_by:currentUser.id}});
+ const {error}=await db.from('monthly_bills').insert(rows);
+ if(error)return msg('মাসিক বিল তৈরি হয়নি: '+error.message);
+ msg(eligible.length+' জন গ্রাহকের বিল তৈরি হয়েছে।');await loadMonthlyBills();
+}
+async function loadMonthlyBills(){
+ if(!currentBusiness)return;setDefaultBillMonth();const month=monthDate($('billMonth').value);if(!month)return;
+ const {data,error}=await db.from('monthly_bills').select('*,customers(name,phone,package_name)').eq('business_id',currentBusiness.id).eq('bill_month',month).order('created_at',{ascending:false});
+ if(error){$('monthlyBillList').textContent='বিল লোড হয়নি: '+error.message;return}
+ monthlyBills=data||[];const total=monthlyBills.reduce((s,b)=>s+Number(b.amount||0),0),paid=monthlyBills.reduce((s,b)=>s+Number(b.paid_amount||0),0);
+ $('billTotal').textContent=money(total);$('billPaid').textContent=money(paid);$('billDue').textContent=money(Math.max(0,total-paid));renderMonthlyBills();
+}
+let monthlyBills=[];
+function renderMonthlyBills(){
+ const filter=$('billStatusFilter')?.value||'all';const rows=monthlyBills.filter(b=>filter==='all'||billStatus(b)===filter);
+ $('monthlyBillList').innerHTML=rows.map(b=>{const st=billStatus(b),due=Math.max(0,Number(b.amount)-Number(b.paid_amount||0));const label=st==='paid'?'🟢 পরিশোধিত':st==='partial'?'🟠 আংশিক জমা':'🔴 বাকি';
+ return `<div class="map-list"><b>${escapeHtml(b.customers?.name||'গ্রাহক')}</b><p>প্যাকেজ: ${escapeHtml(b.customers?.package_name||'নির্ধারিত নয়')}</p><p>বিল: ৳${money(b.amount)} | জমা: ৳${money(b.paid_amount)} | বাকি: <b>৳${money(due)}</b></p><p>বিলের তারিখ: ${escapeHtml(b.due_date||'-')} | ${label}</p><button class="small" ${due<=0?'disabled':''} onclick="collectMonthlyBillPayment('${b.id}')">টাকা জমা নিন</button><button class="small dark" onclick="showMonthlyBillPayments('${b.id}')">জমার ইতিহাস</button><div id="bill-payments-${b.id}"></div></div>`}).join('')||'<p class="muted">এই মাসে কোনো বিল পাওয়া যায়নি। আগে “এই মাসের বিল তৈরি করুন” চাপুন।</p>';
+}
+async function collectMonthlyBillPayment(id){
+ const b=monthlyBills.find(x=>x.id===id);if(!b)return;const due=Math.max(0,Number(b.amount)-Number(b.paid_amount||0));if(due<=0)return msg('এই বিল সম্পূর্ণ পরিশোধিত।');
+ const raw=prompt('কত টাকা জমা নিয়েছেন?\nবর্তমান বকেয়া: ৳'+money(due));if(raw===null)return;const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0||amount>due)return msg('সঠিক জমার পরিমাণ দিন।');
+ const note=prompt('জমার বিবরণ (ইচ্ছা হলে ফাঁকা রাখুন):');if(note===null)return;
+ const {error}=await db.rpc('record_monthly_bill_payment',{p_bill_id:id,p_amount:amount,p_note:note.trim()||null});
+ if(error)return msg('টাকা জমা হয়নি: '+error.message);msg('মাসিক বিলের টাকা জমা হয়েছে।');await loadMonthlyBills();
+}
+async function showMonthlyBillPayments(id){
+ const box=$('bill-payments-'+id);if(!box)return;box.textContent='ইতিহাস লোড হচ্ছে...';
+ const {data,error}=await db.from('monthly_bill_payments').select('amount,note,created_at').eq('business_id',currentBusiness.id).eq('bill_id',id).order('created_at',{ascending:false});
+ if(error){box.textContent='ইতিহাস পাওয়া যায়নি: '+error.message;return}
+ box.innerHTML='<div class="history"><b>মাসিক বিল জমার ইতিহাস</b>'+(data.length?data.map(x=>`<div class="item">৳${money(x.amount)} — ${escapeHtml(x.note||'বিবরণ নেই')}<p class="muted">${new Date(x.created_at).toLocaleString('bn-BD')}</p></div>`).join(''):'<p>এখনো কোনো টাকা জমা হয়নি।</p>')+'</div>';
+}
 
 /* MAP: corrected touch drawing */
 function initMapPage(){
@@ -145,4 +200,4 @@ function stopStaffRealtime(){if(staffChannel&&db){db.removeChannel(staffChannel)
 window.addEventListener('load',()=>{const u=localStorage.getItem('hk_url'),k=localStorage.getItem('hk_key');if(u&&k){$('url').value=u;$('key').value=k;db=supabase.createClient(u,k);$('setup').style.display='none';checkSession()}});
 </script>
 </body>
-                                       </html>
+ </html>
