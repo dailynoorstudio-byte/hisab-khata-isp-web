@@ -118,7 +118,7 @@ label input[type=checkbox]{width:auto;accent-color:var(--brand)}
 <body>
 <header><h2>📒 Hisab Khata</h2><p>ISP Business Manager</p></header>
 <main>
-<section id="setup" class="card"><h3>Supabase সংযোগ</h3><input id="url" placeholder="Supabase Project URL"><input id="key" placeholder="Supabase Publishable Key"><button onclick="connect()">সংযোগ করুন</button></section>
+<section id="setup" class="card"><h3>Supabase সংযোগ</h3><input id="url" placeholder="Supabase Project URL"><input id="key" placeholder="Supabase Publishable Key"><button id="connectButton" onclick="connect()">সংযোগ করুন</button><div id="setupMessage" role="status" aria-live="polite" style="margin-top:10px;padding:10px;border-radius:9px;display:none;white-space:pre-wrap"></div></section>
 <section id="auth" class="card" style="display:none"><h3>অ্যাকাউন্টে প্রবেশ</h3><input id="email" type="email" placeholder="Gmail"><input id="password" type="password" placeholder="পাসওয়ার্ড"><button onclick="signIn()">লগইন</button><button class="dark" onclick="signUp()">নতুন অ্যাকাউন্ট খুলুন</button></section>
 <section id="dashboard" class="card"><h3>স্বাগতম</h3><p id="userEmail" class="muted"></p><h3>আপনার ব্যবসা</h3><input id="businessName" placeholder="ব্যবসার নাম"><button onclick="createBusiness()">ব্যবসা তৈরি করুন</button><div id="businessList"></div><button class="dark" onclick="logout()">লগআউট</button></section>
 <section id="app">
@@ -153,5 +153,4 @@ label input[type=checkbox]{width:auto;accent-color:var(--brand)}
  </div>
  <div id="material-overview" class="material-panel active"><h4>মালামালের সারসংক্ষেপ</h4><div class="material-stat">মোট মালামালের ধরন: <b id="matItemCount">0</b></div><div class="material-stat">সক্রিয় কর্মী: <b id="matStaffCount">0</b></div><div class="material-stat">মোট লেনদেন: <b id="matTransactionCount">0</b></div><button class="dark" onclick="loadMaterials()">রিফ্রেশ</button><div id="matOverviewList"></div></div>
  <div id="material-items" class="material-panel"><h4>নতুন মালামাল যোগ করুন</h4>
-  <label class="form-label">মালামালের নাম *</label><input id="matItemName" placeholder="ক্যাটাগরি নির্বাচন করলে নাম বসবে; চাইলে বদলান"><p class="material-help">সহজ নিয়ম: ক্যাটাগরি বাছুন → মডেল/ভ্যারিয়েন্ট দিন → প্রাথমিক স্টক লিখুন → সংরক্ষণ করুন। স্টকের পরিমাণ নামের ঘরে লিখবেন না।</p>
-  <label class="form-label">ক্যাটাগরি</
+  <label class="form-label">মালামালের নাম *</label><input id="matItemName" placeholder="ক্যাটাগরি নির্বাচন করলে নাম বসবে; চাইলে বদলান"><p class="material-help"&g
