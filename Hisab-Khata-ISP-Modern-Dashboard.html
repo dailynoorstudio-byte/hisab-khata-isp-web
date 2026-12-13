@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+
+<html lang="bn">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Hisab Khata - ISP Manager</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#123b32;color:white;padding:20px}header h2{margin:0}
+main{max-width:850px;margin:auto;padding:15px}.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 3px 12px #0001}
+input,select,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;background:white}
+textarea{min-height:75px;resize:vertical}button{border:0;border-radius:8px;padding:12px;background:#167653;color:white;font-size:15px;cursor:pointer;margin:5px 2px}
+button.dark{background:#334155}button.red{background:#b42318}button.small{padding:7px 10px;font-size:13px}button:disabled{opacity:.6;cursor:not-allowed}
+.nav{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.nav button{margin:0;min-height:48px}
+.item{border-bottom:1px solid #e2e8f0;padding:12px 0}.muted{color:#64748b;font-size:14px}
+.stat{background:#e7f5ef;padding:15px;border-radius:10px}.stat.warning{background:#fff1e8}.stat.inactive{background:#feecec}.stat.suspended{background:#fff4df}
+#app,#dashboard{display:none}#message{color:#b42318;padding:10px;white-space:pre-wrap}.page{display:none}
+.history{background:#f8fafc;padding:10px;border-radius:8px;margin-top:8px}.form-label{display:block;font-size:14px;font-weight:bold;margin-top:10px;color:#334155}
+.package-info{background:#e7f5ef;padding:12px;border-radius:9px;margin:8px 0;font-size:14px}.edit-banner{background:#fff7df;padding:12px;border-radius:9px;margin:10px 0;color:#854d0e}
+.status-badge{display:inline-block;padding:5px 10px;border-radius:20px;font-size:13px;font-weight:bold}.status-active{background:#dcfce7;color:#166534}.status-inactive{background:#fee2e2;color:#991b1b}.status-suspended{background:#fef3c7;color:#92400e}
+.status-control{background:#f8fafc;padding:10px;border-radius:9px;margin:10px 0}
+#fiberMap{height:430px;width:100%;border-radius:12px;border:1px solid #cbd5e1;z-index:1;touch-action:pan-x pan-y}
+.map-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.map-tools button{margin:0}
+.map-info{background:#e7f5ef;padding:12px;border-radius:9px;margin:10px 0}.map-list{background:#f8fafc;padding:12px;border-radius:9px;margin:10px 0}
+.color-input{height:45px;padding:3px}.draw-active{outline:3px solid #f59e0b;background:#92400e!important}
+@media(max-width:500px){#fiberMap{height:360px}.map-tools{grid-template-columns:1fr 1fr}}
+
+/* Materials register */
+.material-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.material-tabs button{margin:0;padding:10px 5px;font-size:14px}.material-panel{display:none}.material-panel.active{display:block}.material-stat{background:#eef7f2;padding:12px;border-radius:9px;margin:7px 0}.material-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.material-grid>*{min-width:0}.material-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:9px 0}.material-card p{margin:6px 0}.material-help{font-size:13px;color:#64748b;margin:4px 0 10px}.material-type{font-weight:bold;color:#166534}.material-balance{font-size:18px;font-weight:bold;color:#166534}@media(max-width:500px){.material-grid{grid-template-columns:1fr}.material-tabs{grid-template-columns:1fr 1fr}}
+
+
+
+/* ===== Hisab Khata Premium UI Refresh ===== */
+:root{
+ --brand:#126b52;--brand-dark:#0b4939;--brand-soft:#e8f5ef;
+ --ink:#172b26;--muted:#64756f;--line:#e3ece7;--surface:#fff;
+ --canvas:#f3f7f5;--danger:#b42318;--warning:#a65b08;
+ --shadow:0 8px 28px rgba(17,55,43,.07);
+}
+html{scroll-behavior:smooth}
+body{background:var(--canvas);color:var(--ink);font-family:Inter,"Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+header{
+ background:linear-gradient(120deg,#0b4939 0%,#14785b 65%,#1b9270 100%);
+ color:#fff;padding:22px max(18px,calc((100% - 1100px)/2));
+ box-shadow:0 5px 20px rgba(7,48,36,.18);position:relative;overflow:hidden
+}
+header:after{content:"";position:absolute;width:240px;height:240px;border:1px solid #ffffff22;border-radius:50%;right:7%;top:-150px;box-shadow:0 0 0 28px #ffffff0c,0 0 0 58px #ffffff08}
+header h2{font-size:clamp(22px,4vw,29px);font-weight:800;letter-spacing:-.5px;position:relative;z-index:1}
+header p{margin:4px 0 0;color:#d7f2e7;font-size:13px;letter-spacing:.4px;position:relative;z-index:1}
+main{max-width:1100px;padding:20px 16px 48px}
+.card{background:var(--surface);padding:clamp(16px,2.5vw,24px);border:1px solid var(--line);border-radius:18px;margin:16px 0;box-shadow:var(--shadow)}
+.card h3{font-size:19px;line-height:1.4;font-weight:800;color:#173c30;margin:2px 0 16px}
+.card h4{font-size:16px;font-weight:800;color:#245343;margin:18px 0 10px}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+input,select,textarea{width:100%;padding:12px 14px;margin:6px 0 12px;border:1px solid #d5e1db;border-radius:11px;font:inherit;font-size:15px;color:var(--ink);background:#fff;outline:none;transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus,textarea:focus{border-color:#27936e;box-shadow:0 0 0 3px #27936e1c}
+input::placeholder,textarea::placeholder{color:#9aa9a2}
+textarea{min-height:88px}
+button{border:1px solid transparent;border-radius:11px;padding:11px 16px;background:var(--brand);color:white;font:inherit;font-size:14px;font-weight:700;cursor:pointer;margin:5px 3px;box-shadow:0 3px 8px #126b521c;transition:transform .15s,background .15s,box-shadow .15s}
+button:hover{background:var(--brand-dark);box-shadow:0 5px 13px #126b5228}
+button:active{transform:translateY(1px)}
+button.dark{background:#edf2ef;color:#365349;border-color:#dce7e1;box-shadow:none}
+button.dark:hover{background:#e1ebe5}
+button.red{background:#b93830;box-shadow:none}
+button.small{padding:7px 11px;border-radius:9px;font-size:12px}
+button:disabled{opacity:.55}
+.nav{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin-top:14px}
+.nav button{min-height:50px;margin:0;background:#f0f7f3;color:#1b6049;border:1px solid #deeee5;box-shadow:none;font-size:13px}
+.nav button:hover{background:#dff1e7;border-color:#b9ddc9}
+.item{border-bottom:1px solid var(--line);padding:14px 2px}
+.muted,.material-help{color:var(--muted);font-size:13px}
+.stat,.material-stat{background:linear-gradient(135deg,#edf8f2,#e4f3eb);padding:15px 17px;border:1px solid #d8eee1;border-radius:13px;margin:8px 0;color:#285541}
+.stat b,.material-stat b{font-size:19px;color:#145b40}
+.stat.warning{background:#fff7e9;border-color:#f6e6c8;color:#87520f}
+.stat.inactive{background:#fff0ef;border-color:#f4d9d7;color:#963c35}
+.stat.suspended{background:#fff8e8;border-color:#f3e7c8;color:#8b641b}
+#message{background:#fff7e8;border:1px solid #f3dfb7;border-radius:10px;color:#8a4b0b;padding:12px;margin:12px 0}
+.form-label{font-size:13px;font-weight:750;color:#38564b;margin-top:12px}
+.package-info,.map-info{background:#eef8f2;border:1px solid #d9eee2;border-radius:12px;padding:14px}
+.edit-banner{border:1px solid #f4dfac;border-radius:12px}
+.status-badge{font-size:12px;padding:5px 10px}
+.history,.map-list,.material-card{background:#f8fbf9;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.material-tabs{grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.material-tabs button{border-radius:10px;padding:10px 6px;background:#eff7f2;color:#245c47;border:1px solid #dcece2;box-shadow:none}
+.material-tabs button:hover{background:#dcefe4}
+.material-panel{padding-top:5px}
+.material-balance{color:#11734e}
+#fiberMap{height:440px;border-radius:14px;border:1px solid #d6e3dc;overflow:hidden}
+.map-tools{gap:9px}
+.map-tools button{min-height:44px}
+.color-input{padding:4px;max-width:100%;cursor:pointer}
+#app>.card:first-child{border-top:4px solid var(--brand)}
+#businessList .item,#stockList .item,#customerList .item,#ledgerList .item{padding:14px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#fbfdfc}
+label input[type=checkbox]{width:auto;accent-color:var(--brand)}
+@media(min-width:760px){
+ main{padding-top:28px}
+ #home .stat{display:inline-flex;align-items:center;justify-content:space-between;width:calc(50% - 10px);min-height:74px;margin:5px}
+ #fiberMap{height:520px}
+}
+@media(max-width:520px){
+ main{padding:12px 10px 34px}
+ .card{border-radius:15px;padding:15px;margin:11px 0}
+ .card h3{font-size:17px}
+ header{padding:18px 16px}
+ .nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .nav button{font-size:12px;padding:10px 6px;min-height:48px}
+ button{padding:10px 13px}
+ .material-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #fiberMap{height:390px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* ===== ISP admin dashboard layout inspired by the supplied reference ===== */
+body{background:#eef1f4}
+#app{display:none;min-height:100vh;width:100%;max-width:none;margin:0;padding:0}
+.hk-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh;width:100%}
+.hk-sidebar{background:#252d35;color:#d7e0e8;padding:18px 12px;display:flex;flex-direction:column;gap:8px;min-height:100vh;position:sticky;top:0;height:100vh;overflow-y:auto;z-index:50}
+.hk-brand{display:flex;align-items:center;gap:10px;padding:10px 9px 20px;border-bottom:1px solid #ffffff20;margin-bottom:8px;color:#fff;font-size:19px;font-weight:800}
+.hk-brand-mark{width:38px;height:38px;border-radius:11px;background:#16845f;display:grid;place-items:center;font-size:22px}
+.hk-side-label{font-size:11px;letter-spacing:1px;color:#93a2af;padding:13px 10px 4px;text-transform:uppercase}
+.hk-sidebar .nav{display:flex;flex-direction:column;gap:4px;margin:0}
+.hk-sidebar .nav button{display:flex;align-items:center;text-align:left;width:100%;min-height:43px;padding:10px 12px;margin:0;border:0;border-radius:8px;background:transparent;color:#c9d3dc;box-shadow:none;font-size:13px;font-weight:600}
+.hk-sidebar .nav button:hover,.hk-sidebar .nav button.active{background:#176b53;color:#fff}
+.hk-side-bottom{margin-top:auto;border-top:1px solid #ffffff20;padding-top:12px}
+.hk-side-bottom button{width:100%;text-align:left;background:transparent;color:#d7e0e8;box-shadow:none}
+.hk-main{min-width:0;padding:0 24px 36px}
+.hk-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;border-bottom:1px solid #dce3e8;margin-bottom:22px;background:#fff;padding:10px 18px;border-radius:0 0 14px 14px}
+.hk-topbar h2{font-size:18px;margin:0;color:#243b35}
+.hk-topbar .muted{margin:0}
+.hk-menu-toggle{display:none!important}
+.hk-content{max-width:1400px;margin:0 auto}
+.hk-content>.page{margin:0 0 18px;max-width:none}
+#home{display:none}
+#home .stat{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;width:calc(25% - 13px);min-height:104px;vertical-align:top;margin:7px 5px 7px 0;padding:18px;background:#fff;border:1px solid #e2e8ed;border-left:4px solid #16845f;border-radius:12px;box-shadow:0 4px 14px #172b2608;color:#52635e}
+#home .stat b{font-size:24px;color:#1b4738}
+#home h3{font-size:21px;margin-bottom:18px}
+#dashboard{max-width:720px;margin:28px auto}
+#dashboard #businessList .item{background:#f8fbf9;border:1px solid #e3ece7;border-radius:12px;margin:10px 0;padding:14px}
+#message{max-width:100%;}
+@media(max-width:850px){.hk-shell{grid-template-columns:220px minmax(0,1fr)}.hk-main{padding:0 15px 28px}#home .stat{width:calc(50% - 12px)}}
+@media(max-width:640px){
+ .hk-shell{display:block;min-height:100vh}
+ .hk-sidebar{position:fixed;left:0;top:0;width:min(82vw,290px);height:100dvh;min-height:0;transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 32px #0003}
+ .hk-sidebar.open{transform:translateX(0)}
+ .hk-main{padding:0 12px 28px}
+ .hk-topbar{min-height:60px;margin-bottom:14px;padding:8px 12px;border-radius:0 0 12px 12px}
+ .hk-menu-toggle{display:inline-flex!important;align-items:center;justify-content:center;width:42px;height:42px;padding:0;margin:0;background:#edf5f0;color:#155b43;font-size:22px}
+ .hk-topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
+ .hk-topbar h2{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #home .stat{width:calc(50% - 9px);min-height:94px;margin:5px 3px;padding:13px;font-size:13px}
+ #home .stat b{font-size:20px}
+ .hk-sidebar .nav button{min-height:46px}
+}
+
+
+/* Final responsive admin shell fixes */
+body.hk-admin-active>header{display:none!important}
+body.hk-admin-active>main{max-width:none!important;width:100%;padding:0!important;margin:0!important}
+body.hk-admin-active #app{display:block!important;width:100%;max-width:none!important;margin:0!important;padding:0!important}
+body.hk-admin-active .hk-shell{width:100%;min-height:100vh}
+body.hk-admin-active .hk-main{background:#eef1f4;min-height:100vh}
+body.hk-admin-active .hk-content>.page{width:100%;box-sizing:border-box}
+body.hk-admin-active #message{position:sticky;bottom:8px;z-index:80;background:#fff7e8}
+@media(max-width:640px){body.hk-admin-active .hk-sidebar{z-index:1000}body.hk-admin-active .hk-main{padding-left:10px;padding-right:10px}.hk-topbar{position:sticky;top:0;z-index:40}}
+
+
+/* Reference-inspired ISP dashboard: clean white workspace, charcoal navigation, compact analytics */
+.hk-dashboard-page{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+.hk-welcome-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 2px 20px}
+.hk-kicker{font-size:10px;letter-spacing:1.8px;font-weight:800;color:#7a8794;margin-bottom:7px}
+.hk-welcome-row h2{font-size:clamp(22px,3vw,29px);line-height:1.25;margin:0;color:#1f2937;font-weight:800}
+.hk-welcome-row p{margin:6px 0 0;color:#7b8794;font-size:13px}
+.hk-primary-action{margin:0;border-radius:9px;background:#dff5a7;color:#25351b;padding:11px 16px;box-shadow:none;white-space:nowrap;font-size:13px}
+.hk-primary-action:hover{background:#cbed83;color:#25351b;box-shadow:none}
+.hk-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px}
+.hk-kpi-card{background:#fff;border:1px solid #e7ebef;border-radius:13px;padding:15px 16px;min-width:0;box-shadow:0 3px 12px #1f293708}
+.hk-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#6d7885;font-size:12px;font-weight:650}
+.hk-kpi-icon{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;font-size:17px;font-weight:800}
+.hk-kpi-icon.purple{background:#f0eaff;color:#7956c8}.hk-kpi-icon.green{background:#e4f7ed;color:#259765}.hk-kpi-icon.orange{background:#fff1df;color:#d58b2b}.hk-kpi-icon.blue{background:#e8f1ff;color:#5489d7}
+.hk-kpi-card>strong{display:block;color:#202b38;font-size:clamp(22px,2.2vw,29px);font-weight:800;line-height:1.35;margin:8px 0 2px;overflow-wrap:anywhere}
+.hk-kpi-card>strong b{font:inherit}.hk-kpi-card>small{color:#9aa3ad;font-size:10px}
+.hk-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:14px;margin-bottom:14px}
+.hk-panel{background:#fff;border:1px solid #e7ebef;border-radius:13px;padding:17px;box-shadow:0 3px 12px #1f293708;min-width:0}
+.hk-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.hk-panel-heading h3{font-size:15px!important;color:#263341!important;margin:0 0 3px!important;font-weight:800}
+.hk-panel-heading p{font-size:11px;color:#9aa3ad;margin:0}
+.hk-text-action{margin:0;padding:6px 8px;background:transparent;color:#64748b;border:0;box-shadow:none;font-size:11px;white-space:nowrap}
+.hk-text-action:hover{background:#f3f6f8;color:#263341;box-shadow:none}
+.hk-revenue-chart{height:190px;display:flex;align-items:stretch;gap:8px;padding:17px 3px 0;border-bottom:1px solid #edf0f3;background:repeating-linear-gradient(to bottom,transparent 0,transparent 46px,#edf1f4 47px,#edf1f4 48px)}
+.hk-month-column{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;gap:4px;position:relative;padding-bottom:23px}
+.hk-month-column .bar{width:min(28%,18px);min-width:5px;border-radius:5px 5px 0 0;min-height:2px;align-self:flex-end}
+.hk-month-column .bar.income{background:linear-gradient(180deg,#9c8cf4,#7565dc)}.hk-month-column .bar.expense{background:linear-gradient(180deg,#9fe0c0,#4eb68a)}
+.hk-month-column small{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9px;color:#9aa3ad;white-space:nowrap}
+.hk-chart-legend{display:flex;gap:17px;justify-content:flex-end;padding-top:10px;color:#87919b;font-size:10px}.hk-chart-legend span{display:flex;align-items:center;gap:5px}.hk-chart-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}.legend-income{background:#8171e5}.legend-expense{background:#59bf91}
+.hk-donut-wrap{display:flex;justify-content:center;padding:17px 0 12px}
+.hk-donut{width:142px;height:142px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#38b985 0 70%,#f0b65d 70% 86%,#e87979 86% 100%);position:relative}
+.hk-donut:before{content:"";position:absolute;inset:12px;background:#fff;border-radius:50%}
+.hk-donut>div{position:relative;z-index:1;text-align:center;display:flex;flex-direction:column}.hk-donut strong{font-size:24px;color:#263341;line-height:1.2}.hk-donut small{font-size:10px;color:#9aa3ad}
+.hk-distribution-legend{display:grid;gap:8px}.hk-distribution-legend>div{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#77828e}.hk-distribution-legend span{display:flex;align-items:center;gap:7px}.hk-distribution-legend b{color:#394553}.hk-distribution-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}.dot-active{background:#38b985}.dot-inactive{background:#f0b65d}.dot-suspended{background:#e87979}
+.hk-recent-panel{margin-bottom:10px}.hk-recent-list{margin-top:12px}.hk-recent-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;border-top:1px solid #f0f2f4;font-size:11px}.hk-recent-name{font-weight:750;color:#344150;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hk-recent-package{color:#8b96a2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hk-recent-status{font-size:10px;border-radius:20px;padding:4px 8px;background:#e8f7ef;color:#21845b;white-space:nowrap}.hk-recent-status.inactive{background:#fff4df;color:#a66a19}.hk-recent-status.suspended{background:#fff0f0;color:#b64e4e}
+.hk-chart-empty{width:100%;display:grid;place-items:center;color:#a0aab4;font-size:12px;text-align:center}
+.hk-legacy-values{display:none!important}
+@media(max-width:900px){.hk-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hk-dashboard-grid{grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr)}}
+@media(max-width:640px){.hk-welcome-row{align-items:flex-start;flex-direction:column;padding:4px 1px 14px;gap:12px}.hk-primary-action{align-self:stretch}.hk-kpi-grid{gap:8px;margin-bottom:10px}.hk-kpi-card{padding:12px 11px;border-radius:11px}.hk-kpi-top{font-size:10px}.hk-kpi-icon{width:27px;height:27px;font-size:15px}.hk-kpi-card>strong{font-size:21px;margin:6px 0 1px}.hk-kpi-card>small{font-size:9px}.hk-dashboard-grid{grid-template-columns:1fr;gap:10px;margin-bottom:10px}.hk-panel{padding:14px;border-radius:11px}.hk-revenue-chart{height:160px}.hk-donut{width:128px;height:128px}.hk-recent-row{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) auto;gap:6px;font-size:10px}}
+
+</style>
+<style>
+/* Stable Brisk-style ISP admin layout */
+body.hk-admin-active>header{display:none!important}
+body.hk-admin-active>main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+body.hk-admin-active #app{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+.hk-shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh;width:100%;background:#eef1f4}
+.hk-sidebar{background:#292f36;color:#d8e0e8;padding:16px 12px;display:flex;flex-direction:column;gap:10px;min-height:100vh;position:sticky;top:0;height:100vh;overflow-y:auto;z-index:1001}
+.hk-brand{display:flex;align-items:center;gap:10px;padding:10px 8px 20px;border-bottom:1px solid #ffffff24;margin-bottom:8px;color:#fff;font-size:20px;font-weight:800}
+.hk-brand-mark{font-size:25px}.hk-side-label{font-size:11px;letter-spacing:.6px;color:#98a5b2;padding:12px 10px 5px;font-weight:700}
+.hk-sidebar .nav{display:flex;flex-direction:column;gap:4px;margin:0;padding:0}
+.hk-sidebar .nav button,.hk-side-bottom button{width:100%;display:flex;align-items:center;text-align:left;min-height:44px;margin:0;padding:10px 12px;border:0;border-radius:7px;background:transparent;color:#cbd4dd;box-shadow:none;font-size:14px;font-weight:600}
+.hk-sidebar .nav button:hover,.hk-sidebar .nav button.active{background:#176b53;color:#fff}
+.hk-side-bottom{margin-top:auto;border-top:1px solid #ffffff24;padding-top:10px}.hk-side-bottom button:hover{background:#3b454f;color:#fff}
+.hk-main{min-width:0;padding:0 22px 34px;background:#eef1f4}.hk-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:70px;margin-bottom:20px;padding:10px 18px;background:#fff;border-bottom:1px solid #dce3e8;box-shadow:0 2px 8px #1720330a}
+.hk-topbar-left{display:flex;align-items:center;gap:12px;min-width:0}.hk-topbar #businessTitle{margin:0;color:#263b35;font-size:20px}.hk-topbar-actions{color:#738078;font-size:11px;font-weight:700;letter-spacing:1px}.hk-menu-toggle{display:none!important}.hk-content{max-width:1450px;margin:0 auto}.hk-content>.page{width:100%;max-width:none;margin:0 0 18px;box-sizing:border-box}
+.hk-sidebar-overlay{display:none}
+@media(max-width:700px){.hk-shell{display:block}.hk-sidebar{position:fixed;left:0;top:0;width:min(82vw,290px);height:100dvh;min-height:0;transform:translateX(-105%);transition:transform .22s ease;box-shadow:12px 0 32px #0004}.hk-sidebar.open{transform:translateX(0)}.hk-sidebar-overlay.show{display:block;position:fixed;inset:0;background:#10182080;z-index:1000}.hk-main{padding:0 11px 28px}.hk-topbar{min-height:62px;margin-bottom:14px;padding:8px 10px;border-radius:0 0 10px 10px;position:sticky;top:0;z-index:40}.hk-menu-toggle{display:inline-flex!important;align-items:center;justify-content:center;width:42px;height:42px;padding:0;margin:0;background:#edf5f0;color:#155b43;font-size:22px}.hk-topbar #businessTitle{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hk-topbar-actions{font-size:9px}.hk-content>.page{padding:15px;margin-bottom:12px}#home .stat{width:calc(50% - 9px);min-height:88px;margin:5px 3px;padding:12px;font-size:13px}#home .stat b{font-size:19px}}
+</style></head>
+<body>
+<header><h2>📒 Hisab Khata</h2><p>ISP Business Manager</p></header>
+<main>
+<section class="card" id="setup"><h3>Supabase সংযোগ</h3><input id="url" placeholder="Supabase Project URL"/><input id="key" placeholder="Supabase Publishable Key"/><button id="connectButton" onclick="connect()">সংযোগ করুন</button><div aria-live="polite" id="setupMessage" role="status" style="margin-top:10px;padding:10px;border-radius:9px;display:none;white-space:pre-wrap"></div></section>
+<section class="card" id="auth" style="display:none"><h3>অ্যাকাউন্টে প্রবেশ</h3><input id="email" placeholder="Gmail" type="email"/><input id="password" placeholder="পাসওয়ার্ড" type="password"/><button onclick="signIn()">লগইন</button><button class="dark" onclick="signUp()">নতুন অ্যাকাউন্ট খুলুন</button></section>
+<section class="card" id="dashboard"><h3>স্বাগতম</h3><p class="muted" id="userEmail"></p><h3>আপনার ব্যবসা</h3><input id="businessName" placeholder="ব্যবসার নাম"/><button onclick="createBusiness()">ব্যবসা তৈরি করুন</button><div id="businessList"></div><button class="dark" onclick="logout()">লগআউট</button></section>
+<section id="app"><div class="hk-sidebar-overlay" id="hkSidebarOverlay"></div><div class="hk-shell"><aside class="hk-sidebar" id="hkSidebar"><div class="hk-brand"><span class="hk-brand-mark">📒</span><span>Hisab Khata</span></div><div class="hk-side-label">মূল মেনু</div><div class="nav">
+<button onclick="showPage('home')">🏠 ড্যাশবোর্ড</button><button onclick="showPage('stock')">📦 মালামালের স্টক</button><button onclick="showPage('customers')">👥 কাস্টমার</button><button onclick="showPage('ledger')">💰 আয়-ব্যয়</button><button onclick="showPage('report')">📊 লাভ-ক্ষতি</button><button onclick="showPage('billing')">🧾 মাসিক বিল</button><button onclick="showPage('mapPage')">🗺️ লাইভ লোকেশন</button><button onclick="showPage('materials')">📋 মালামাল রেজিস্টার</button></div><div class="hk-side-bottom"><div class="hk-side-label">অ্যাকাউন্ট</div><button class="hk-back-business" onclick="backToBusinesses()">↩ ব্যবসা পরিবর্তন</button><button onclick="logout()" type="button">⇥ লগআউট</button></div></aside><div class="hk-main"><div class="hk-topbar"><div class="hk-topbar-left"><button aria-label="মেনু খুলুন" class="hk-menu-toggle" type="button">☰</button><h3 id="businessTitle">ব্যবসার হিসাব</h3></div><div class="hk-topbar-actions">ISP BUSINESS MANAGER</div></div><div class="hk-content" id="hkContent"><div class="card page hk-dashboard-page" id="home">
+  <section class="hk-welcome-row">
+    <div><div class="hk-kicker">ISP BUSINESS OVERVIEW</div><h2>স্বাগতম! 👋</h2><p>আপনার ইন্টারনেট ব্যবসার আজকের সারসংক্ষেপ এক নজরে দেখুন।</p></div>
+    <button class="hk-primary-action" onclick="showPage('customers')" type="button">＋ নতুন কাস্টমার</button>
+  </section>
+  <section class="hk-kpi-grid" aria-label="ব্যবসার গুরুত্বপূর্ণ হিসাব">
+    <article class="hk-kpi-card"><div class="hk-kpi-top"><span>মোট কাস্টমার</span><span class="hk-kpi-icon purple">♙</span></div><strong id="totalCustomers">0</strong><small>সর্বমোট গ্রাহক</small></article>
+    <article class="hk-kpi-card"><div class="hk-kpi-top"><span>চালু সংযোগ</span><span class="hk-kpi-icon green">⌁</span></div><strong id="activeConnections">0</strong><small>Active users</small></article>
+    <article class="hk-kpi-card"><div class="hk-kpi-top"><span>মোট বকেয়া</span><span class="hk-kpi-icon orange">৳</span></div><strong>৳<b id="totalDue">0</b></strong><small>গ্রাহকদের কাছ থেকে পাওনা</small></article>
+    <article class="hk-kpi-card"><div class="hk-kpi-top"><span>মোট পণ্য</span><span class="hk-kpi-icon blue">▦</span></div><strong id="totalItems">0</strong><small>স্টকে থাকা পণ্যের ধরন</small></article>
+  </section>
+  <section class="hk-dashboard-grid">
+    <article class="hk-panel hk-revenue-panel"><div class="hk-panel-heading"><div><h3>আয়ের সংক্ষিপ্ত চিত্র</h3><p>গত ৬ মাসের আয় ও ব্যয়ের হিসাব</p></div><button class="hk-text-action" onclick="showPage('ledger')" type="button">লেনদেন দেখুন ↗</button></div><div id="hkRevenueChart" class="hk-revenue-chart"><div class="hk-chart-empty">লেনদেনের তথ্য লোড হচ্ছে...</div></div><div class="hk-chart-legend"><span><i class="legend-income"></i> আয়</span><span><i class="legend-expense"></i> ব্যয়</span></div></article>
+    <article class="hk-panel hk-distribution-panel"><div class="hk-panel-heading"><div><h3>কাস্টমার বণ্টন</h3><p>সংযোগের বর্তমান অবস্থা</p></div></div><div class="hk-donut-wrap"><div class="hk-donut" id="hkCustomerDonut"><div><strong id="hkDonutTotal">0</strong><small>মোট গ্রাহক</small></div></div></div><div class="hk-distribution-legend"><div><span><i class="dot-active"></i> চালু</span><b id="hkActiveCount">0</b></div><div><span><i class="dot-inactive"></i> বন্ধ</span><b id="hkInactiveCount">0</b></div><div><span><i class="dot-suspended"></i> স্থগিত</span><b id="hkSuspendedCount">0</b></div></div></article>
+  </section>
+  <section class="hk-panel hk-recent-panel"><div class="hk-panel-heading"><div><h3>সাম্প্রতিক কাস্টমার</h3><p>সর্বশেষ যুক্ত হওয়া গ্রাহকরা</p></div><button class="hk-text-action" onclick="showPage('customers')" type="button">সব কাস্টমার ↗</button></div><div id="hkRecentCustomers" class="hk-recent-list"><div class="hk-chart-empty">কাস্টমারের তথ্য লোড হচ্ছে...</div></div></section>
+  <div class="hk-legacy-values" aria-hidden="true"><span id="inactiveConnections">0</span><span id="suspendedConnections">0</span><span id="totalIncome">0</span><span id="totalExpense">0</span></div>
+</div><div class="card page" id="stock"><h3>📦 মালামালের স্টক</h3><input id="itemName" placeholder="পণ্যের নাম"/><input id="itemQty" min="0" placeholder="পরিমাণ" type="number"/><input id="itemUnit" placeholder="একক (pcs, meter, box)"/><input id="itemBuy" min="0" placeholder="ক্রয়মূল্য" type="number"/><input id="itemSell" min="0" placeholder="বিক্রয়মূল্য" type="number"/><button onclick="addItem()">পণ্য যোগ করুন</button><h3>পণ্যের তালিকা</h3><div id="stockList"></div></div><div class="card page" id="customers">
+<h3 id="customerFormTitle">👥 নতুন ইন্টারনেট গ্রাহক যোগ করুন</h3><div class="edit-banner" id="editBanner" style="display:none">✏️ আপনি এখন গ্রাহকের তথ্য সম্পাদনা করছেন।</div>
+<label class="form-label">গ্রাহকের নাম *</label><input id="customerName" placeholder="গ্রাহকের পূর্ণ নাম"/><label class="form-label">মোবাইল নম্বর</label><input id="customerPhone" placeholder="01XXXXXXXXX" type="tel"/>
+<label class="form-label">PPPoE Username *</label><input id="pppoeUsername" placeholder="ইন্টারনেট ইউজারনেম"/><label class="form-label">PPPoE Password *</label><input id="pppoePassword" placeholder="ইন্টারনেট পাসওয়ার্ড" type="password"/>
+<label class="form-label">ঠিকানা</label><textarea id="customerAddress" placeholder="গ্রাহকের সম্পূর্ণ ঠিকানা"></textarea><label class="form-label">ইন্টারনেট প্যাকেজ *</label>
+<select id="packageName" onchange="packageChanged()"><option value="">প্যাকেজ নির্বাচন করুন</option><option value="Bronze">Bronze - 30 Mbps - ৳525</option><option value="Opal">Opal - 40 Mbps - ৳630</option><option value="Pearl">Pearl - 50 Mbps - ৳735</option><option value="Platinum">Platinum - 60 Mbps - ৳840</option><option value="Gold">Gold - 100 Mbps - ৳1050</option><option value="Diamond">Diamond - 120 Mbps - ৳1260</option><option value="Spinal">Spinal - 160 Mbps - ৳1680</option><option value="Spinal +">Spinal + - 220 Mbps - ৳2100</option><option value="Star">Star - 250 Mbps - ৳2625</option><option value="Moon">Moon - 300 Mbps - ৳3150</option></select>
+<div class="package-info" id="packageInfo" style="display:none">নির্বাচিত প্যাকেজ: <b id="selectedPackage">-</b><br/>স্পিড: <b id="selectedSpeed">-</b><br/>মাসিক নির্ধারিত বিল: ৳<b id="selectedBill">0</b></div>
+<label class="form-label">প্যাকেজ স্পিড</label><input id="packageSpeed" placeholder="প্যাকেজ নির্বাচন করলে আসবে" readonly=""/><label class="form-label">মাসিক বিল (টাকা)</label><input id="monthlyBill" min="0" placeholder="মাসিক বিল" step="0.01" type="number"/><label class="form-label">প্রতি মাসে বিল দেওয়ার তারিখ</label><input id="billingDay" max="31" min="1" placeholder="যেমন: ৫" type="number"/><label class="form-label">সংযোগ দেওয়ার তারিখ</label><input id="connectionDate" type="date"/>
+<label class="form-label">সংযোগের অবস্থা</label><select id="connectionStatus"><option value="active">🟢 Active - সংযোগ চালু</option><option value="inactive">🔴 Inactive - সংযোগ বন্ধ</option><option value="suspended">🟠 Suspended - সাময়িক স্থগিত</option></select>
+<label class="form-label">অতিরিক্ত মন্তব্য</label><textarea id="customerNote" placeholder="প্রয়োজনীয় কোনো তথ্য থাকলে লিখুন"></textarea><button id="addCustomerButton" onclick="saveCustomer()">গ্রাহক সংরক্ষণ করুন</button><button class="dark" id="cancelEditButton" onclick="cancelCustomerEdit()" style="display:none">এডিট বাতিল করুন</button><hr/><h3>কাস্টমার তালিকা ও বাকি হিসাব</h3><div id="customerList"></div></div><div class="card page" id="ledger"><h3>💰 আয়-ব্যয়ের হিসাব</h3><select id="entryType"><option value="income">আয়</option><option value="expense">ব্যয়</option></select><input id="entryAmount" min="0.01" placeholder="টাকার পরিমাণ" step="0.01" type="number"/><input id="entryDescription" placeholder="বিবরণ"/><button onclick="addEntry()">হিসাব সংরক্ষণ করুন</button><h3>লেনদেনের তালিকা</h3><div id="ledgerList"></div></div><div class="card page" id="report"><h3>📊 লাভ-ক্ষতির রিপোর্ট</h3><p>মোট আয়: ৳<b id="reportIncome">0</b></p><p>মোট ব্যয়: ৳<b id="reportExpense">0</b></p><hr/><h3>নিট ফলাফল: ৳<span id="profit">0</span></h3><p class="muted">এটি আয় ও ব্যয়ের সাধারণ পার্থক্য।</p></div><div class="card page" id="billing">
+<h3>🧾 মাসিক ইন্টারনেট বিল</h3>
+<div class="map-info"><label class="form-label">বিলের মাস নির্বাচন করুন</label><input id="billMonth" type="month"/><button onclick="generateMonthlyBills()">এই মাসের বিল তৈরি করুন</button><button class="dark" onclick="loadMonthlyBills()">বিল রিফ্রেশ</button><p class="muted">একই গ্রাহকের একই মাসের বিল দ্বিতীয়বার তৈরি হবে না।</p></div>
+<div class="stat">মোট বিল: ৳<b id="billTotal">0</b></div><br/><div class="stat warning">মোট বকেয়া: ৳<b id="billDue">0</b></div><br/><div class="stat">মোট জমা: ৳<b id="billPaid">0</b></div>
+<label class="form-label">বিলের অবস্থা অনুযায়ী দেখুন</label><select id="billStatusFilter" onchange="renderMonthlyBills()"><option value="all">সব বিল</option><option value="unpaid">অপরিশোধিত</option><option value="partial">আংশিক জমা</option><option value="paid">পরিশোধিত</option></select>
+<h3>গ্রাহকদের মাসিক বিলের তালিকা</h3><div id="monthlyBillList"></div>
+</div><div class="card page" id="materials">
+<h3>📋 মালামাল রেজিস্টার</h3>
+<p class="muted">মালামাল কেনা, কর্মীকে দেওয়া, ব্যবহার, ফেরত এবং হারানো/নষ্ট হওয়ার সম্পূর্ণ হিসাব এখানে রাখুন।</p>
+<div class="material-tabs">
+<button onclick="showMaterialTab('overview')">📊 সারসংক্ষেপ</button><button onclick="showMaterialTab('items')">📦 মালামাল</button><button onclick="showMaterialTab('staff')">👷 কর্মী</button><button onclick="showMaterialTab('transaction')">➕ লেনদেন</button><button onclick="showMaterialTab('balances')">⚖️ কর্মীর কাছে</button><button onclick="showMaterialTab('history')">📜 ইতিহাস</button>
+</div>
+<div class="material-panel active" id="material-overview"><h4>মালামালের সারসংক্ষেপ</h4><div class="material-stat">মোট মালামালের ধরন: <b id="matItemCount">0</b></div><div class="material-stat">সক্রিয় কর্মী: <b id="matStaffCount">0</b></div><div class="material-stat">মোট লেনদেন: <b id="matTransactionCount">0</b></div><button class="dark" onclick="loadMaterials()">রিফ্রেশ</button><div id="matOverviewList"></div></div>
+<div class="material-panel" id="material-items"><h4>নতুন মালামাল যোগ করুন</h4>
+<label class="form-label">মালামালের নাম *</label><input id="matItemName" placeholder="ক্যাটাগরি নির্বাচন করলে নাম বসবে; চাইলে বদলান"/><p class="material-help">সহজ নিয়ম: ক্যাটাগরি বাছুন → মডেল/ভ্যারিয়েন্ট দিন → প্রাথমিক স্টক লিখুন → সংরক্ষণ করুন। স্টকের পরিমাণ নামের ঘরে লিখবেন না।</p>
+<label class="form-label">ক্যাটাগরি</label><select id="matCategory" onchange="suggestMaterialName()"><option value="ONU">ONU</option><option value="Fiber">Fiber Cable</option><option value="Splitter">PLC Splitter</option><option value="Wi-Fi Router">Wi-Fi Router</option><option value="TJ Box">TJ Box</option><option value="Patch Cord">Patch Cord</option><option value="Fiber Connector">Fiber Connector</option><option value="Drop Cable">Drop Cable</option><option value="Pigtail">Pigtail</option><option value="Fiber Joint Closure">Fiber Joint Closure</option><option value="Other">অন্যান্য</option></select>
+<label class="form-label">ভ্যারিয়েন্ট / মডেল</label><select id="matVariant"><option value="">নির্বাচন করুন / প্রযোজ্য নয়</option><option>1×2</option><option>1×4</option><option>1×8</option><option>1×16</option><option>1×32</option><option>1×64</option><option>Single Band</option><option>Dual Band</option><option>অন্যান্য</option></select>
+<div class="material-grid"><div><label class="form-label">একক</label><select id="matUnit"><option value="pcs">পিস (pcs)</option><option value="meter">মিটার (meter)</option><option value="box">বক্স (box)</option><option value="roll">রোল (roll)</option></select></div><div><label class="form-label">প্রাথমিক পরিমাণ</label><input id="matInitialQty" min="0" step="0.01" type="number" value="0"/></div></div>
+<label class="form-label">ক্রয়মূল্য (প্রতি একক, ঐচ্ছিক)</label><input id="matBuyPrice" min="0" placeholder="৳" step="0.01" type="number"/>
+<label><input id="matTrackSerial" style="width:auto;margin-right:6px" type="checkbox"/> এই মালামালের Serial / MAC লিখে রাখব</label>
+<p class="material-help">ফাইবারের হিসাব মিটারে রাখুন: ১ কিলোমিটার = ১,০০০ মিটার। প্রাথমিক পরিমাণ দিলে সেটি কেনা/স্টকে যোগ হিসেবে সংরক্ষিত হবে।</p><button onclick="createMaterialItem()">মালামাল সংরক্ষণ করুন</button>
+<h4>মালামালের তালিকা</h4><div id="matItemsList"></div></div>
+<div class="material-panel" id="material-staff"><h4>নতুন কর্মী যোগ করুন</h4><label class="form-label">কর্মীর নাম *</label><input id="matStaffName" placeholder="কর্মীর নাম"/><label class="form-label">মোবাইল নম্বর</label><input id="matStaffPhone" placeholder="01XXXXXXXXX" type="tel"/><label class="form-label">মন্তব্য</label><textarea id="matStaffNote" placeholder="ঠিকানা বা প্রয়োজনীয় তথ্য"></textarea><button onclick="addMaterialStaff()">কর্মী যোগ করুন</button><h4>কর্মীদের তালিকা</h4><div id="matStaffList"></div></div>
+<div class="material-panel" id="material-transaction"><h4>মালামালের লেনদেন</h4><label class="form-label">লেনদেনের ধরন *</label><select id="matTxnType" onchange="updateMaterialTxnFields()"><option value="purchase">কেনা / স্টকে যোগ</option><option value="issue">কর্মীকে প্রদান</option><option value="use">ব্যবহার / ইনস্টল</option><option value="return">কর্মীর কাছ থেকে ফেরত</option><option value="loss">হারানো / নষ্ট / চুরি</option></select>
+<label class="form-label">মালামাল *</label><select id="matTxnItem"></select><label class="form-label">কর্মী</label><select id="matTxnStaff"><option value="">কর্মী নির্বাচন করুন (প্রযোজ্য হলে)</option></select><label class="form-label">পরিমাণ *</label><input id="matTxnQty" min="0.01" placeholder="পরিমাণ" step="0.01" type="number"/>
+<label class="form-label">ব্যবহারের স্থান / লোকেশন</label><input id="matTxnLocation" placeholder="যেমন: চরফ্যাশন বাজার, বক্স নং ০৫, কাস্টমারের বাড়ি"/><label class="form-label">উদ্দেশ্য / কারণ</label><input id="matTxnPurpose" placeholder="যেমন: নতুন সংযোগ, ONU পরিবর্তন, লাইন মেরামত"/><label class="form-label">বিস্তারিত বিবরণ</label><textarea id="matTxnDescription" placeholder="কী মালামাল, কোথায়, কেন ব্যবহার/ফেরত/নষ্ট হলো"></textarea><div id="matSerialFields"><label class="form-label">Serial Number (ঐচ্ছিক)</label><input id="matTxnSerial" placeholder="ONU Serial Number"/><label class="form-label">MAC Address (ঐচ্ছিক)</label><input id="matTxnMac" placeholder="MAC Address"/></div><p class="material-help">তারিখ ও সময় স্বয়ংক্রিয়ভাবে লেনদেনের সময় সংরক্ষিত হবে।</p><button onclick="saveMaterialTransaction()">লেনদেন সংরক্ষণ করুন</button></div>
+<div class="material-panel" id="material-balances"><h4>কর্মীদের কাছে থাকা মালামাল</h4><p class="material-help">প্রদান − ব্যবহার − ফেরত − হারানো/নষ্ট = কর্মীর বর্তমান হাতে থাকা পরিমাণ।</p><div id="matBalancesList"></div></div>
+<div class="material-panel" id="material-history"><h4>সম্পূর্ণ লেনদেনের ইতিহাস</h4><select id="matHistoryFilter" onchange="renderMaterialHistory()"><option value="all">সব ধরনের লেনদেন</option><option value="purchase">কেনা</option><option value="issue">কর্মীকে প্রদান</option><option value="use">ব্যবহার / ইনস্টল</option><option value="return">ফেরত</option><option value="loss">হারানো / নষ্ট / চুরি</option></select><div id="matHistoryList"></div></div>
+</div><div class="card page" id="mapPage">
+<h3>🗺️ লাইভ লোকেশন ও ফাইবার ম্যাপ</h3><div class="map-info"><b>📍 GPS অবস্থান</b><p class="muted" id="gpsStatus">GPS এখন বন্ধ আছে।</p><button onclick="startMyLocation()">আমার লাইভ লোকেশন চালু</button><button class="dark" onclick="stopMyLocation()">লোকেশন বন্ধ</button><button class="dark" onclick="centerMyLocation()">আমার অবস্থানে যান</button></div>
+<div id="fiberMap"></div>
+<div class="map-info"><b>🧵 ফাইবার ড্রয়িং</b><p class="muted">ফাইবার আঁকার বোতাম চাপুন। এরপর ম্যাপে একাধিক জায়গায় টাচ করুন। শেষ হলে সংরক্ষণ করুন।</p><input id="routeName" placeholder="ফাইবার লাইনের নাম"/><label class="form-label">ফাইবার লাইনের রং</label><input class="color-input" id="routeColor" type="color" value="#2563eb"/><div class="map-tools"><button id="drawButton" onclick="startDrawing()">✏️ ফাইবার আঁকুন</button><button class="dark" onclick="finishDrawing()">ড্রয়িং সংরক্ষণ</button><button class="dark" onclick="cancelDrawing()">বাতিল</button><button class="red" onclick="clearDraft()">ড্রাফট মুছুন</button></div><p class="muted" id="drawStatus">ড্রয়িং মোড বন্ধ।</p><p>বর্তমান ড্রাফটের দৈর্ঘ্য: <b id="draftDistance">0</b> মিটার</p></div>
+<div class="map-info"><b>📌 পয়েন্ট যোগ</b><p class="muted">পয়েন্ট যোগ চালু করে ম্যাপে জায়গায় টাচ করুন।</p><input id="pointName" placeholder="পয়েন্টের নাম"/><label class="form-label">পয়েন্টের রং</label><input class="color-input" id="pointColor" type="color" value="#dc2626"/><button onclick="startAddingPoint()">📍 পয়েন্ট যোগ করুন</button><button class="dark" onclick="cancelMapAction()">বাতিল</button></div>
+<h3>🧵 সংরক্ষিত ফাইবার লাইন</h3><div class="map-info">মোট ফাইবার: <b id="totalFiberMeters">0</b> মিটার</div><div id="routeList"></div><h3>📌 সংরক্ষিত পয়েন্ট</h3><div id="pointList"></div><h3>👷 কর্মীদের লাইভ অবস্থান</h3><p class="muted">কর্মীরা নিজেদের অ্যাকাউন্টে লগইন করে GPS চালু করলে এখানে দেখা যাবে।</p><button class="dark" onclick="loadStaffLocations()">কর্মীদের অবস্থান রিফ্রেশ</button><div id="staffList"></div>
+</div></div></div></div></section><div id="message"></div></main>
+<script>
+let db=null,currentUser=null,currentBusiness=null,items=[],customers=[],entries=[],editingCustomerId=null;
+let map=null,mapReady=false,myWatchId=null,myMarker=null,routeLayers={},pointLayers={},staffLayers={},routes=[],mapPoints=[],staffLocations=[];
+let drawing=false,addingPoint=false,editingRouteId=null,draftCoordinates=[],draftLayer=null,staffChannel=null,movingPointId=null;
+const $=id=>document.getElementById(id),money=n=>Number(n||0).toLocaleString('en-IN');
+const packages={Bronze:{speed:'30 Mbps',bill:525},Opal:{speed:'40 Mbps',bill:630},Pearl:{speed:'50 Mbps',bill:735},Platinum:{speed:'60 Mbps',bill:840},Gold:{speed:'100 Mbps',bill:1050},Diamond:{speed:'120 Mbps',bill:1260},Spinal:{speed:'160 Mbps',bill:1680},'Spinal +':{speed:'220 Mbps',bill:2100},Star:{speed:'250 Mbps',bill:2625},Moon:{speed:'300 Mbps',bill:3150}};
+function msg(t){$('message').textContent=t}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function statusBadge(s){s=['active','inactive','suspended'].includes(s)?s:'active';return `<span class="status-badge status-${s}">${({active:'🟢 Active',inactive:'🔴 Inactive',suspended:'🟠 Suspended'})[s]}</span>`}
+function packageChanged(){const n=$('packageName').value,p=packages[n];if(!p){$('packageInfo').style.display='none';$('packageSpeed').value='';$('monthlyBill').value='';return}$('packageInfo').style.display='block';$('selectedPackage').textContent=n;$('selectedSpeed').textContent=p.speed;$('selectedBill').textContent=money(p.bill);$('packageSpeed').value=p.speed;$('monthlyBill').value=p.bill}
+function clearCustomerForm(){['customerName','customerPhone','pppoeUsername','pppoePassword','customerAddress','packageName','packageSpeed','monthlyBill','billingDay','connectionDate','customerNote'].forEach(id=>$(id).value='');$('connectionStatus').value='active';$('packageInfo').style.display='none'}
+function cancelCustomerEdit(){editingCustomerId=null;clearCustomerForm();$('customerFormTitle').textContent='👥 নতুন ইন্টারনেট গ্রাহক যোগ করুন';$('addCustomerButton').textContent='গ্রাহক সংরক্ষণ করুন';$('cancelEditButton').style.display='none';$('editBanner').style.display='none';$('pppoePassword').placeholder='ইন্টারনেট পাসওয়ার্ড';msg('এডিট বাতিল হয়েছে।')}
+function setupMsg(text,ok=false){const el=$('setupMessage');if(!el)return;el.style.display='block';el.style.background=ok?'#e8f7ee':'#fff1f0';el.style.color=ok?'#17633f':'#a12620';el.style.border='1px solid '+(ok?'#b9e5ca':'#f0c6c2');el.textContent=text}
+async function connect(){const btn=$('connectButton');const u=$('url').value.trim().replace(/\/+$/,''),k=$('key').value.trim();if(!u||!k){setupMsg('Project URL ও Publishable Key—দুটিই লিখুন।');return}if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(u)){setupMsg('Project URL সঠিক নয়। Supabase Dashboard থেকে সম্পূর্ণ https://....supabase.co URL কপি করুন।');return}if(!window.supabase||!window.supabase.createClient){setupMsg('Supabase লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে পেজ Reload করুন।');return}btn.disabled=true;btn.textContent='সংযোগ হচ্ছে...';setupMsg('Supabase সার্ভারের সঙ্গে যোগাযোগ করা হচ্ছে...');try{const client=window.supabase.createClient(u,k);const response=await fetch(u+'/auth/v1/settings',{method:'GET',headers:{'apikey':k,'Authorization':'Bearer '+k}});if(!response.ok){let detail='HTTP '+response.status;try{const body=await response.json();detail=body.msg||body.message||body.error_description||detail}catch(_){}throw new Error('Supabase সংযোগ যাচাই হয়নি: '+detail+'. Project URL ও Publishable Key আবার পরীক্ষা করুন।')}db=client;localStorage.setItem('hk_url',u);localStorage.setItem('hk_key',k);setupMsg('Supabase সংযোগ সফল হয়েছে। অ্যাকাউন্ট পেজ খোলা হচ্ছে...',true);await checkSession();$('setup').style.display='none'}catch(e){db=null;setupMsg('সংযোগ ব্যর্থ: '+(e&&e.message?e.message:String(e))+'\nইন্টারনেট, Project URL এবং Publishable Key পরীক্ষা করুন।');console.error('Supabase connection error:',e)}finally{btn.disabled=false;btn.textContent='সংযোগ করুন'}}
+async function checkSession(){try{if(!db)throw new Error('Supabase সংযোগ তৈরি হয়নি।');const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){currentUser=data.session.user;await showDashboard()}else $('auth').style.display='block'}catch(e){$('auth').style.display='none';setupMsg('Supabase থেকে সেশন পাওয়া যায়নি: '+(e.message||e),false);throw e}}
+async function signUp(){const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<6)return msg('Gmail ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।');const {data,error}=await db.auth.signUp({email,password});if(error)return msg(error.message);if(data.session){currentUser=data.user;showDashboard()}else msg('অ্যাকাউন্ট তৈরি হয়েছে। Gmail যাচাই করে লগইন করুন।')}
+async function signIn(){const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)return msg(error.message);currentUser=data.user;showDashboard()}
+async function logout(){stopMyLocation();stopStaffRealtime();await db.auth.signOut();currentUser=null;currentBusiness=null;editingCustomerId=null;$('app').style.display='none';$('dashboard').style.display='none';$('auth').style.display='block';msg('লগআউট হয়েছে।')}
+async function showDashboard(){$('auth').style.display='none';$('setup').style.display='none';$('dashboard').style.display='block';$('userEmail').textContent=currentUser.email;await loadBusinesses()}
+async function loadBusinesses(){const {data,error}=await db.from('businesses').select('id,name,created_at').order('created_at');if(error)return msg('ব্যবসার তালিকা: '+error.message);const {data:members,error:me}=await db.from('business_members').select('business_id,role').eq('user_id',currentUser.id);if(me)return msg(me.message);$('businessList').innerHTML=data.map(b=>{const role=members.find(m=>m.business_id===b.id)?.role;return `<div class="item"><b>${escapeHtml(b.name)}</b><br><button class="small" onclick="selectBusiness('${b.id}')">এই ব্যবসা খুলুন</button>${role==='owner'?`<button class="small red" onclick="deleteBusiness('${b.id}')">ব্যবসা ডিলিট</button>`:''}</div>`}).join('')||'<p class="muted">কোনো ব্যবসা নেই।</p>'}
+async function createBusiness(){const name=$('businessName').value.trim();if(!name)return msg('ব্যবসার নাম লিখুন।');const {error}=await db.rpc('create_business',{p_name:name});if(error)return msg(error.message);$('businessName').value='';msg('ব্যবসা তৈরি হয়েছে।');await loadBusinesses()}
+async function deleteBusiness(id){const {data,error}=await db.from('businesses').select('name').eq('id',id).single();if(error)return msg(error.message);const answer=prompt('নিশ্চিত করতে ব্যবসার নাম লিখুন:\n'+data.name);if(answer===null)return;if(answer.trim()!==data.name)return msg('নাম মেলেনি।');if(!confirm('এই ব্যবসার সব হিসাব মুছে যাবে। নিশ্চিত?'))return;const {error:e}=await db.rpc('delete_business',{p_business_id:id});if(e)return msg(e.message);msg('ব্যবসাটি ডিলিট হয়েছে।');await loadBusinesses()}
+async function selectBusiness(id){const {data,error}=await db.from('businesses').select('id,name').eq('id',id).single();if(error)return msg(error.message);currentBusiness=data;$('dashboard').style.display='none';$('app').style.display='block';document.body.classList.add('hk-admin-active');$('businessTitle').textContent=data.name;if(window.buildAdminLayout)window.buildAdminLayout();showPage('home');await refreshAll()}
+function backToBusinesses(){stopMyLocation();stopStaffRealtime();currentBusiness=null;editingCustomerId=null;$('app').style.display='none';$('dashboard').style.display='block';document.body.classList.remove('hk-admin-active');loadBusinesses()}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.style.display='none');$(id).style.display='block';if(id==='stock')loadStock();if(id==='materials')loadMaterials();if(id==='customers')loadCustomers();if(id==='ledger')loadLedger();if(id==='home'||id==='report')refreshAll();if(id==='billing'){setDefaultBillMonth();loadMonthlyBills()}if(id==='mapPage'){initMapPage();setTimeout(()=>{if(map)map.invalidateSize(true)},350)}}
+async function loadStock(){const {data,error}=await db.from('inventory_items').select('*').eq('business_id',currentBusiness.id).order('name');if(error)return msg(error.message);items=data;$('stockList').innerHTML=data.map(i=>`<div class="item"><b>${escapeHtml(i.name)}</b><p>স্টক: ${money(i.quantity)} ${escapeHtml(i.unit||'')}</p><p>ক্রয়: ৳${money(i.purchase_price)} | বিক্রয়: ৳${money(i.selling_price)}</p><button class="small" onclick="adjustStock('${i.id}',1)">স্টক বাড়ান +</button><button class="small dark" onclick="adjustStock('${i.id}',-1)">স্টক কমান −</button></div>`).join('')||'<p class="muted">কোনো পণ্য নেই।</p>'}
+async function addItem(){const name=$('itemName').value.trim(),qty=Number($('itemQty').value),buy=Number($('itemBuy').value||0),sell=Number($('itemSell').value||0),unit=$('itemUnit').value.trim()||'pcs';if(!name||!Number.isFinite(qty)||qty<0||buy<0||sell<0)return msg('সঠিক পণ্যের তথ্য দিন।');const {error}=await db.from('inventory_items').insert({business_id:currentBusiness.id,name,quantity:qty,unit,purchase_price:buy,selling_price:sell});if(error)return msg(error.message);['itemName','itemQty','itemUnit','itemBuy','itemSell'].forEach(id=>$(id).value='');msg('পণ্য যোগ হয়েছে।');await loadStock();await refreshAll()}
+async function adjustStock(id,direction){const found=items.find(x=>x.id===id);if(!found)return;const answer=prompt('কত পরিমাণ স্টক '+(direction>0?'বাড়াবেন?':'কমাবেন?'));if(answer===null)return;const qty=Number(answer);if(!Number.isFinite(qty)||qty<=0)return msg('সঠিক পরিমাণ লিখুন।');const next=Number(found.quantity)+(qty*direction);if(next<0)return msg('স্টক শূন্যের নিচে হতে পারবে না।');const {error}=await db.from('inventory_items').update({quantity:next}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg(error.message);const movement=await db.from('stock_movements').insert({business_id:currentBusiness.id,item_id:id,movement_type:direction>0?'in':'out',quantity:qty,note:'ম্যানুয়াল স্টক পরিবর্তন'});if(movement.error)return msg('স্টক বদলেছে, ইতিহাস হয়নি: '+movement.error.message);msg('স্টক আপডেট হয়েছে।');await loadStock();await refreshAll()}
+async function loadCustomers(){const {data,error}=await db.from('customers').select('*').eq('business_id',currentBusiness.id).order('created_at',{ascending:false});if(error)return msg(error.message);customers=data;$('customerList').innerHTML=data.map(c=>{const s=c.connection_status||'active';return `<div class="item"><b>${escapeHtml(c.name)}</b><p>সংযোগ: ${statusBadge(s)}</p><div class="status-control"><label class="form-label">সংযোগের অবস্থা</label><select onchange="updateCustomerStatus('${c.id}',this.value)"><option value="active" ${s==='active'?'selected':''}>🟢 Active</option><option value="inactive" ${s==='inactive'?'selected':''}>🔴 Inactive</option><option value="suspended" ${s==='suspended'?'selected':''}>🟠 Suspended</option></select></div><p>মোবাইল: ${escapeHtml(c.phone||'নেই')}</p><p>ঠিকানা: ${escapeHtml(c.address||'নেই')}</p><p>প্যাকেজ: ${escapeHtml(c.package_name||'নির্ধারিত নয়')}</p><p>স্পিড: ${escapeHtml(c.package_speed||'নেই')}</p><p>মাসিক বিল: ৳${money(c.monthly_bill)}</p><p>বিলের তারিখ: ${c.billing_day||'নির্ধারিত নয়'}</p><p>সংযোগের তারিখ: ${escapeHtml(c.connection_date||'নির্ধারিত নয়')}</p><p>মন্তব্য: ${escapeHtml(c.note||'নেই')}</p><p><b>বর্তমান বকেয়া: ৳${money(c.balance)}</b></p><button class="small" onclick="editCustomer('${c.id}')">✏️ সম্পাদনা</button><button class="small dark" onclick="showCustomerPPPoE('${c.id}')">PPPoE তথ্য</button><div id="pppoe-${c.id}"></div><button class="small" onclick="addCustomerDue('${c.id}')">বাকি যোগ +</button><button class="small dark" onclick="receiveCustomerPayment('${c.id}')">টাকা জমা নিন</button><button class="small" onclick="showCustomerPayments('${c.id}')">জমার ইতিহাস</button><div id="payments-${c.id}"></div></div>`}).join('')||'<p class="muted">কোনো কাস্টমার নেই।</p>'}
+async function updateCustomerStatus(id,status){if(!['active','inactive','suspended'].includes(status))return msg('সঠিক অবস্থা নির্বাচন করুন।');const {error}=await db.from('customers').update({connection_status:status}).eq('id',id).eq('business_id',currentBusiness.id);if(error){msg(error.message);await loadCustomers();return}msg('সংযোগের অবস্থা পরিবর্তন হয়েছে।');await loadCustomers();await refreshAll()}
+async function editCustomer(id){const c=customers.find(x=>x.id===id);if(!c)return msg('গ্রাহক পাওয়া যায়নি।');const {data:credential,error}=await db.from('customer_pppoe_credentials').select('username,password').eq('business_id',currentBusiness.id).eq('customer_id',id).maybeSingle();if(error)return msg(error.message);editingCustomerId=id;$('customerName').value=c.name||'';$('customerPhone').value=c.phone||'';$('customerAddress').value=c.address||'';$('packageName').value=c.package_name||'';$('packageSpeed').value=c.package_speed||'';$('monthlyBill').value=c.monthly_bill??'';$('billingDay').value=c.billing_day??'';$('connectionDate').value=c.connection_date||'';$('customerNote').value=c.note||'';$('connectionStatus').value=c.connection_status||'active';$('pppoeUsername').value=credential?.username||'';$('pppoePassword').value=credential?.password||'';if(c.package_name){$('packageInfo').style.display='block';$('selectedPackage').textContent=c.package_name;$('selectedSpeed').textContent=c.package_speed||'';$('selectedBill').textContent=money(c.monthly_bill)}else $('packageInfo').style.display='none';$('customerFormTitle').textContent='✏️ গ্রাহকের তথ্য সম্পাদনা';$('addCustomerButton').textContent='পরিবর্তন সংরক্ষণ করুন';$('cancelEditButton').style.display='inline-block';$('editBanner').style.display='block';$('pppoePassword').placeholder='নতুন পাসওয়ার্ড দিতে চাইলে লিখুন';$('customers').scrollIntoView({behavior:'smooth'})}
+async function saveCustomer(){const name=$('customerName').value.trim(),username=$('pppoeUsername').value.trim(),pass=$('pppoePassword').value,packageName=$('packageName').value,packageSpeed=$('packageSpeed').value,monthlyBill=Number($('monthlyBill').value),billingDay=$('billingDay').value?Number($('billingDay').value):null,connectionDate=$('connectionDate').value||null,connectionStatus=$('connectionStatus').value;if(!name||!username)return msg('নাম ও PPPoE Username দিন।');if(!editingCustomerId&&!pass)return msg('PPPoE Password দিন।');if(!packageName||!Number.isFinite(monthlyBill)||monthlyBill<0)return msg('প্যাকেজ ও সঠিক মাসিক বিল দিন।');if(billingDay!==null&&(!Number.isInteger(billingDay)||billingDay<1||billingDay>31))return msg('বিলের তারিখ ১-৩১ হতে হবে।');if(!['active','inactive','suspended'].includes(connectionStatus))return msg('সঠিক সংযোগের অবস্থা দিন।');const button=$('addCustomerButton');button.disabled=true;button.textContent='সংরক্ষণ হচ্ছে...';try{const customerData={name,phone:$('customerPhone').value.trim(),address:$('customerAddress').value.trim(),package_name:packageName,package_speed:packageSpeed,monthly_bill:monthlyBill,billing_day:billingDay,connection_date:connectionDate,connection_status:connectionStatus,note:$('customerNote').value.trim()};if(editingCustomerId){const id=editingCustomerId;const {error}=await db.from('customers').update(customerData).eq('id',id).eq('business_id',currentBusiness.id);if(error)throw error;const {data:old,error:fe}=await db.from('customer_pppoe_credentials').select('id').eq('business_id',currentBusiness.id).eq('customer_id',id).maybeSingle();if(fe)throw fe;const cd={business_id:currentBusiness.id,customer_id:id,username};let result;if(old){if(pass)cd.password=pass;result=await db.from('customer_pppoe_credentials').update(cd).eq('business_id',currentBusiness.id).eq('customer_id',id)}else{if(!pass)throw new Error('নতুন PPPoE Password লিখুন।');cd.password=pass;result=await db.from('customer_pppoe_credentials').insert(cd)}if(result.error)throw result.error;msg('গ্রাহকের তথ্য আপডেট হয়েছে।');cancelCustomerEdit()}else{const {data:c,error}=await db.from('customers').insert({business_id:currentBusiness.id,...customerData}).select('id').single();if(error)throw error;const {error:ce}=await db.from('customer_pppoe_credentials').insert({business_id:currentBusiness.id,customer_id:c.id,username,password:pass});if(ce)msg('গ্রাহক যোগ হয়েছে, কিন্তু PPPoE তথ্য সংরক্ষণ হয়নি: '+ce.message);else msg('গ্রাহক ও PPPoE তথ্য সংরক্ষণ হয়েছে।');clearCustomerForm()}await loadCustomers();await refreshAll()}catch(e){msg(e.message)}finally{button.disabled=false;button.textContent=editingCustomerId?'পরিবর্তন সংরক্ষণ করুন':'গ্রাহক সংরক্ষণ করুন'}}
+async function showCustomerPPPoE(id){const box=$('pppoe-'+id);if(!box)return;box.textContent='লোড হচ্ছে...';const {data,error}=await db.from('customer_pppoe_credentials').select('username,password').eq('business_id',currentBusiness.id).eq('customer_id',id).single();if(error){box.textContent='PPPoE তথ্য পাওয়া যায়নি: '+error.message;return}const iid='pppoe-pass-'+id;box.innerHTML=`<div class="history"><b>PPPoE তথ্য</b><p>Username: <b>${escapeHtml(data.username)}</b></p><p>Password:</p><input id="${iid}" type="password" readonly value="${escapeHtml(data.password)}"><button class="small dark" onclick="togglePPPoE('${iid}')">পাসওয়ার্ড দেখুন/লুকান</button></div>`}
+function togglePPPoE(id){const f=$(id);if(f)f.type=f.type==='password'?'text':'password'}
+async function addCustomerDue(id){const c=customers.find(x=>x.id===id);if(!c)return;const a=prompt('কত টাকা বাকি যোগ করবেন?');if(a===null)return;const amount=Number(a);if(!Number.isFinite(amount)||amount<=0)return msg('সঠিক টাকা দিন।');const {error}=await db.from('customers').update({balance:Number(c.balance||0)+amount}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg(error.message);msg('বাকি যোগ হয়েছে।');await loadCustomers();await refreshAll()}
+async function receiveCustomerPayment(id){const c=customers.find(x=>x.id===id);if(!c)return;const due=Number(c.balance||0);if(due<=0)return msg('কোনো বকেয়া নেই।');const a=prompt('কত টাকা জমা নিয়েছেন?');if(a===null)return;const amount=Number(a);if(!Number.isFinite(amount)||amount<=0||amount>due)return msg('সঠিক জমার পরিমাণ দিন।');const note=prompt('জমার বিবরণ (ইচ্ছা হলে ফাঁকা রাখুন):');if(note===null)return;const {error}=await db.rpc('record_customer_payment',{p_customer_id:id,p_amount:amount,p_note:note.trim()||null});if(error)return msg(error.message);msg('টাকা জমা সংরক্ষণ হয়েছে।');await loadCustomers();await refreshAll()}
+async function showCustomerPayments(id){const box=$('payments-'+id);if(!box)return;box.textContent='ইতিহাস লোড হচ্ছে...';const {data,error}=await db.from('customer_payments').select('*').eq('business_id',currentBusiness.id).eq('customer_id',id).order('created_at',{ascending:false});if(error){box.textContent=error.message;return}box.innerHTML='<div class="history"><b>জমার ইতিহাস</b>'+(data.length?data.map(p=>`<div class="item"><b>জমা: ৳${money(p.amount)}</b><p>${escapeHtml(p.note||'বিবরণ নেই')}</p><p class="muted">${new Date(p.created_at).toLocaleString('bn-BD')}</p></div>`).join(''):'<p>এখনো কোনো জমা নেই।</p>')+'</div>'}
+async function loadLedger(){const {data,error}=await db.from('ledger_entries').select('*').eq('business_id',currentBusiness.id).order('created_at',{ascending:false});if(error)return msg(error.message);entries=data;$('ledgerList').innerHTML=data.map(e=>`<div class="item"><b>${e.entry_type==='income'?'আয়':'ব্যয়'}</b><p>৳${money(e.amount)} — ${escapeHtml(e.description||'বিবরণ নেই')}</p><p class="muted">${new Date(e.created_at).toLocaleString('bn-BD')}</p></div>`).join('')||'<p>কোনো লেনদেন নেই।</p>'}
+async function addEntry(){const amount=Number($('entryAmount').value),type=$('entryType').value,description=$('entryDescription').value.trim();if(!Number.isFinite(amount)||amount<=0)return msg('সঠিক টাকার পরিমাণ দিন।');const {error}=await db.from('ledger_entries').insert({business_id:currentBusiness.id,entry_type:type,amount,description});if(error)return msg(error.message);$('entryAmount').value='';$('entryDescription').value='';msg('হিসাব সংরক্ষণ হয়েছে।');await loadLedger();await refreshAll()}
+async function refreshAll(){
+ if(!currentBusiness)return;
+ const [a,b,c]=await Promise.all([
+  db.from('inventory_items').select('id').eq('business_id',currentBusiness.id),
+  db.from('customers').select('id,name,package_name,balance,connection_status,created_at').eq('business_id',currentBusiness.id),
+  db.from('ledger_entries').select('entry_type,amount,created_at').eq('business_id',currentBusiness.id)
+ ]);
+ if(a.error||b.error||c.error)return msg('সারসংক্ষেপ লোড হয়নি: '+(a.error||b.error||c.error).message);
+ const income=c.data.filter(x=>x.entry_type==='income').reduce((s,x)=>s+Number(x.amount||0),0);
+ const expense=c.data.filter(x=>x.entry_type==='expense').reduce((s,x)=>s+Number(x.amount||0),0);
+ const due=b.data.reduce((s,x)=>s+Number(x.balance||0),0);
+ const active=b.data.filter(x=>(x.connection_status||'active')==='active').length;
+ const inactive=b.data.filter(x=>x.connection_status==='inactive').length;
+ const suspended=b.data.filter(x=>x.connection_status==='suspended').length;
+ $('totalItems').textContent=a.data.length;$('totalCustomers').textContent=b.data.length;
+ $('activeConnections').textContent=active;$('inactiveConnections').textContent=inactive;$('suspendedConnections').textContent=suspended;
+ $('totalDue').textContent=money(due);$('totalIncome').textContent=money(income);$('totalExpense').textContent=money(expense);
+ $('reportIncome').textContent=money(income);$('reportExpense').textContent=money(expense);$('profit').textContent=money(income-expense);
+ renderHkCustomerDistribution(b.data.length,active,inactive,suspended);
+ renderHkRevenueChart(c.data);
+ renderHkRecentCustomers(b.data);
+}
+function renderHkCustomerDistribution(total,active,inactive,suspended){
+ const donut=$('hkCustomerDonut');if(!donut)return;
+ $('hkDonutTotal').textContent=total;$('hkActiveCount').textContent=active;$('hkInactiveCount').textContent=inactive;$('hkSuspendedCount').textContent=suspended;
+ const safeTotal=Math.max(total,1),a=active/safeTotal*100,i=inactive/safeTotal*100;
+ donut.style.background=`conic-gradient(#38b985 0% ${a}%,#f0b65d ${a}% ${a+i}%,#e87979 ${a+i}% 100%)`;
+}
+function renderHkRevenueChart(entries){
+ const host=$('hkRevenueChart');if(!host)return;
+ const now=new Date(),months=[];
+ for(let n=5;n>=0;n--){const d=new Date(now.getFullYear(),now.getMonth()-n,1);months.push({key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),label:d.toLocaleDateString('bn-BD',{month:'short'}),income:0,expense:0});}
+ (entries||[]).forEach(row=>{if(!row.created_at)return;const d=new Date(row.created_at);if(Number.isNaN(d.getTime()))return;const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),m=months.find(x=>x.key===key);if(m){if(row.entry_type==='income')m.income+=Number(row.amount||0);else if(row.entry_type==='expense')m.expense+=Number(row.amount||0);}});
+ const max=Math.max(1,...months.flatMap(m=>[m.income,m.expense]));
+ if(!entries||!entries.length){host.innerHTML='<div class="hk-chart-empty">এখনো কোনো আয়-ব্যয়ের তথ্য নেই। লেনদেন যোগ করলে এখানে চার্ট দেখা যাবে।</div>';return;}
+ host.innerHTML=months.map(m=>`<div class="hk-month-column" title="${m.label}: আয় ৳${money(m.income)}, ব্যয় ৳${money(m.expense)}"><span class="bar income" style="height:${Math.max(m.income?3:1,m.income/max*100)}%"></span><span class="bar expense" style="height:${Math.max(m.expense?3:1,m.expense/max*100)}%"></span><small>${m.label}</small></div>`).join('');
+}
+function renderHkRecentCustomers(rows){
+ const host=$('hkRecentCustomers');if(!host)return;
+ const recent=(rows||[]).slice().sort((x,y)=>new Date(y.created_at||0)-new Date(x.created_at||0)).slice(0,5);
+ if(!recent.length){host.innerHTML='<div class="hk-chart-empty">এখনো কোনো কাস্টমার যোগ করা হয়নি।</div>';return;}
+ host.innerHTML=recent.map(c=>{const st=c.connection_status||'active',label=st==='inactive'?'বন্ধ':st==='suspended'?'স্থগিত':'চালু';return `<div class="hk-recent-row"><span class="hk-recent-name">${escapeHtml(c.name||'নাম নেই')}</span><span class="hk-recent-package">${escapeHtml(c.package_name||'প্যাকেজ নির্ধারিত নয়')}</span><span class="hk-recent-status ${st==='active'?'':st}">${label}</span></div>`}).join('');
+}
+
+/* MONTHLY INTERNET BILLING */
+function currentMonthKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function setDefaultBillMonth(){if(!$('billMonth').value)$('billMonth').value=currentMonthKey()}
+function monthDate(key){return /^\d{4}-\d{2}$/.test(key)?key+'-01':null}
+function billStatus(b){const paid=Number(b.paid_amount||0),amount=Number(b.amount||0);if(paid>=amount&&amount>0)return 'paid';if(paid>0)return 'partial';return 'unpaid'}
+async function generateMonthlyBills(){
+ const key=$('billMonth').value,month=monthDate(key);if(!month)return msg('বিলের মাস নির্বাচন করুন।');
+ const [cr,br]=await Promise.all([
+  db.from('customers').select('id,name,monthly_bill,billing_day,connection_status').eq('business_id',currentBusiness.id),
+  db.from('monthly_bills').select('customer_id').eq('business_id',currentBusiness.id).eq('bill_month',month)
+ ]);
+ if(cr.error||br.error)return msg('বিল তৈরির আগে তথ্য পাওয়া যায়নি: '+(cr.error||br.error).message);
+ const exists=new Set((br.data||[]).map(x=>x.customer_id));
+ const eligible=(cr.data||[]).filter(c=>Number(c.monthly_bill)>0&&(c.connection_status||'active')==='active'&&!exists.has(c.id));
+ if(!eligible.length){msg('এই মাসে নতুন বিল তৈরির মতো কোনো গ্রাহক নেই। আগের বিল থাকলে তা অপরিবর্তিত আছে।');await loadMonthlyBills();return}
+ const [year,mon]=key.split('-').map(Number),lastDay=new Date(year,mon,0).getDate();
+ const rows=eligible.map(c=>{const day=Math.min(Math.max(Number(c.billing_day||1),1),lastDay);return {business_id:currentBusiness.id,customer_id:c.id,bill_month:month,amount:Number(c.monthly_bill),paid_amount:0,due_date:`${key}-${String(day).padStart(2,'0')}`,created_by:currentUser.id}});
+ const {error}=await db.from('monthly_bills').insert(rows);
+ if(error)return msg('মাসিক বিল তৈরি হয়নি: '+error.message);
+ msg(eligible.length+' জন গ্রাহকের বিল তৈরি হয়েছে।');await loadMonthlyBills();
+}
+async function loadMonthlyBills(){
+ if(!currentBusiness)return;setDefaultBillMonth();const month=monthDate($('billMonth').value);if(!month)return;
+ const {data,error}=await db.from('monthly_bills').select('*,customers(name,phone,package_name)').eq('business_id',currentBusiness.id).eq('bill_month',month).order('created_at',{ascending:false});
+ if(error){$('monthlyBillList').textContent='বিল লোড হয়নি: '+error.message;return}
+ monthlyBills=data||[];const total=monthlyBills.reduce((s,b)=>s+Number(b.amount||0),0),paid=monthlyBills.reduce((s,b)=>s+Number(b.paid_amount||0),0);
+ $('billTotal').textContent=money(total);$('billPaid').textContent=money(paid);$('billDue').textContent=money(Math.max(0,total-paid));renderMonthlyBills();
+}
+let monthlyBills=[];
+function renderMonthlyBills(){
+ const filter=$('billStatusFilter')?.value||'all';const rows=monthlyBills.filter(b=>filter==='all'||billStatus(b)===filter);
+ $('monthlyBillList').innerHTML=rows.map(b=>{const st=billStatus(b),due=Math.max(0,Number(b.amount)-Number(b.paid_amount||0));const label=st==='paid'?'🟢 পরিশোধিত':st==='partial'?'🟠 আংশিক জমা':'🔴 বাকি';
+ return `<div class="map-list"><b>${escapeHtml(b.customers?.name||'গ্রাহক')}</b><p>প্যাকেজ: ${escapeHtml(b.customers?.package_name||'নির্ধারিত নয়')}</p><p>বিল: ৳${money(b.amount)} | জমা: ৳${money(b.paid_amount)} | বাকি: <b>৳${money(due)}</b></p><p>বিলের তারিখ: ${escapeHtml(b.due_date||'-')} | ${label}</p><button class="small" ${due<=0?'disabled':''} onclick="collectMonthlyBillPayment('${b.id}')">টাকা জমা নিন</button><button class="small dark" onclick="showMonthlyBillPayments('${b.id}')">জমার ইতিহাস</button><div id="bill-payments-${b.id}"></div></div>`}).join('')||'<p class="muted">এই মাসে কোনো বিল পাওয়া যায়নি। আগে “এই মাসের বিল তৈরি করুন” চাপুন।</p>';
+}
+async function collectMonthlyBillPayment(id){
+ const b=monthlyBills.find(x=>x.id===id);if(!b)return;const due=Math.max(0,Number(b.amount)-Number(b.paid_amount||0));if(due<=0)return msg('এই বিল সম্পূর্ণ পরিশোধিত।');
+ const raw=prompt('কত টাকা জমা নিয়েছেন?\nবর্তমান বকেয়া: ৳'+money(due));if(raw===null)return;const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0||amount>due)return msg('সঠিক জমার পরিমাণ দিন।');
+ const note=prompt('জমার বিবরণ (ইচ্ছা হলে ফাঁকা রাখুন):');if(note===null)return;
+ const {error}=await db.rpc('record_monthly_bill_payment',{p_bill_id:id,p_amount:amount,p_note:note.trim()||null});
+ if(error)return msg('টাকা জমা হয়নি: '+error.message);msg('মাসিক বিলের টাকা জমা হয়েছে।');await loadMonthlyBills();
+}
+async function showMonthlyBillPayments(id){
+ const box=$('bill-payments-'+id);if(!box)return;box.textContent='ইতিহাস লোড হচ্ছে...';
+ const {data,error}=await db.from('monthly_bill_payments').select('amount,note,created_at').eq('business_id',currentBusiness.id).eq('bill_id',id).order('created_at',{ascending:false});
+ if(error){box.textContent='ইতিহাস পাওয়া যায়নি: '+error.message;return}
+ box.innerHTML='<div class="history"><b>মাসিক বিল জমার ইতিহাস</b>'+(data.length?data.map(x=>`<div class="item">৳${money(x.amount)} — ${escapeHtml(x.note||'বিবরণ নেই')}<p class="muted">${new Date(x.created_at).toLocaleString('bn-BD')}</p></div>`).join(''):'<p>এখনো কোনো টাকা জমা হয়নি।</p>')+'</div>';
+}
+
+/* MATERIALS REGISTER */
+let materialItems=[],materialStaff=[],materialTransactions=[];
+const materialTypes={purchase:'কেনা / স্টকে যোগ',issue:'কর্মীকে প্রদান',use:'ব্যবহার / ইনস্টল',return:'ফেরত',loss:'হারানো / নষ্ট / চুরি'};
+function showMaterialTab(tab){document.querySelectorAll('.material-panel').forEach(x=>x.classList.remove('active'));const panel=$('material-'+tab);if(panel)panel.classList.add('active');if(tab==='balances')renderMaterialBalances();if(tab==='history')renderMaterialHistory()}
+async function loadMaterials(){if(!currentBusiness)return;const [ir,sr,tr]=await Promise.all([
+ db.from('inventory_items').select('*').eq('business_id',currentBusiness.id).order('name'),
+ db.from('inventory_staff').select('*').eq('business_id',currentBusiness.id).order('name'),
+ db.from('inventory_transactions').select('*,inventory_items(name,category,variant,unit),inventory_staff(name)').eq('business_id',currentBusiness.id).order('created_at',{ascending:false}).limit(1000)
+]);if(ir.error||sr.error||tr.error)return msg('মালামালের তথ্য লোড হয়নি: '+(ir.error||sr.error||tr.error).message);materialItems=ir.data||[];materialStaff=sr.data||[];materialTransactions=tr.data||[];renderMaterialRegister();}
+function renderMaterialRegister(){ $('matItemCount').textContent=materialItems.length;$('matStaffCount').textContent=materialStaff.filter(x=>x.active!==false).length;$('matTransactionCount').textContent=materialTransactions.length;
+ $('matItemsList').innerHTML=materialItems.map(i=>`<div class="material-card"><b>${escapeHtml(i.name)}</b><p>${escapeHtml(i.category||'অন্যান্য')} ${i.variant?' • '+escapeHtml(i.variant):''}</p><p>বর্তমান স্টক: <span class="material-balance">${money(i.quantity)} ${escapeHtml(i.unit||'pcs')}</span></p><p class="material-help">ক্রয়মূল্য: ৳${money(i.purchase_price||0)}</p><button class="small dark" onclick="editMaterialItem('${i.id}')">এডিট</button> <button class="small" onclick="deleteMaterialItem('${i.id}')">ডিলিট</button></div>`).join('')||'<p class="muted">এখনো কোনো মালামাল যোগ হয়নি।</p>';
+ $('matOverviewList').innerHTML=materialItems.slice(0,8).map(i=>`<div class="item"><b>${escapeHtml(i.name)}</b><p>স্টক: ${money(i.quantity)} ${escapeHtml(i.unit||'pcs')}</p></div>`).join('');
+ const options=materialItems.map(i=>`<option value="${i.id}">${escapeHtml(i.name)}${i.variant?' • '+escapeHtml(i.variant):''} | মজুত ${money(i.quantity)} ${escapeHtml(i.unit||'pcs')}</option>`).join('');$('matTxnItem').innerHTML=options||'<option value="">আগে মালামাল যোগ করুন</option>';
+ $('matTxnStaff').innerHTML='<option value="">কর্মী নির্বাচন করুন (প্রযোজ্য হলে)</option>'+materialStaff.filter(x=>x.active!==false).map(x=>{const same=materialStaff.filter(y=>y.active!==false&&(y.name||'').trim().toLowerCase()===(x.name||'').trim().toLowerCase()).length>1;return `<option value="${x.id}">${escapeHtml(x.name)}${same?' • '+escapeHtml(x.phone||('আইডি '+x.id.slice(0,4))):''}</option>`}).join('');
+ $('matStaffList').innerHTML=materialStaff.map((st,idx)=>{const same=materialStaff.filter(x=>(x.name||'').trim().toLowerCase()===(st.name||'').trim().toLowerCase()).length>1;return `<div class="material-card"><b>${escapeHtml(st.name)}${same?' • রেকর্ড '+(idx+1):''}</b><p>মোবাইল: ${escapeHtml(st.phone||'নেই')}</p><p>${escapeHtml(st.note||'')}</p><p>${st.active===false?'🔴 নিষ্ক্রিয়':'🟢 সক্রিয়'}</p><button class="small dark" onclick="editMaterialStaff('${st.id}')">এডিট</button> <button class="small" onclick="deleteMaterialStaff('${st.id}')">ডিলিট</button> <button class="small ${st.active===false?'':'dark'}" onclick="toggleMaterialStaff('${st.id}',${st.active===false?'true':'false'})">${st.active===false?'আবার চালু করুন':'নিষ্ক্রিয় করুন'}</button></div>`}).join('')||'<p class="muted">এখনো কোনো কর্মী যোগ হয়নি।</p>';
+ renderMaterialBalances();renderMaterialHistory();updateMaterialTxnFields();}
+function suggestMaterialName(){const names={ONU:'ONU',Fiber:'Fiber Cable',Splitter:'PLC Splitter','Wi-Fi Router':'Wi-Fi Router','TJ Box':'TJ Box','Patch Cord':'Patch Cord','Fiber Connector':'Fiber Connector','Drop Cable':'Drop Cable',Pigtail:'Pigtail','Fiber Joint Closure':'Fiber Joint Closure',Other:'অন্যান্য'};const input=$('matItemName');if(!input.value.trim())input.value=names[$('matCategory').value]||'';}
+async function editMaterialStaff(id){const st=materialStaff.find(x=>x.id===id);if(!st)return;const name=prompt('কর্মীর নাম লিখুন:',st.name||'');if(name===null)return;if(!name.trim())return msg('কর্মীর নাম খালি রাখা যাবে না।');const phone=prompt('মোবাইল নম্বর লিখুন:',st.phone||'');if(phone===null)return;const note=prompt('মন্তব্য লিখুন:',st.note||'');if(note===null)return;const {error}=await db.from('inventory_staff').update({name:name.trim(),phone:phone.trim()||null,note:note.trim()||null}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg('কর্মীর তথ্য এডিট হয়নি: '+error.message);msg('কর্মীর তথ্য আপডেট হয়েছে।');await loadMaterials();}
+async function deleteMaterialStaff(id){const st=materialStaff.find(x=>x.id===id);if(!st)return;const {count,error}=await db.from('inventory_transactions').select('id',{count:'exact',head:true}).eq('business_id',currentBusiness.id).eq('staff_id',id);if(error)return msg('কর্মীর হিসাব যাচাই হয়নি: '+error.message);const n=count||0;const warning=n?`\n\nসতর্কতা: এই কর্মীর ${n}টি লেনদেনের ইতিহাসও স্থায়ীভাবে মুছে যাবে।`:'\n\nএই কর্মী স্থায়ীভাবে মুছে যাবে।';if(!confirm('আপনি কি “'+st.name+'” কর্মীকে সরাসরি ডিলিট করতে চান?'+warning+'\n\nএই কাজ আর ফিরিয়ে আনা যাবে না।'))return;const tx=await db.from('inventory_transactions').delete().eq('business_id',currentBusiness.id).eq('staff_id',id);if(tx.error)return msg('কর্মীর লেনদেন মুছতে সমস্যা: '+tx.error.message);const result=await db.from('inventory_staff').delete().eq('id',id).eq('business_id',currentBusiness.id);if(result.error)return msg('কর্মী ডিলিট হয়নি: '+result.error.message);msg('কর্মী ও তার সংশ্লিষ্ট লেনদেন ডিলিট হয়েছে।');await loadMaterials();}
+async function editMaterialItem(id){const it=materialItems.find(x=>x.id===id);if(!it)return;const name=prompt('মালামালের সঠিক নাম লিখুন (স্টকের সংখ্যা নামের মধ্যে দেবেন না):',it.name||'');if(name===null)return;if(!name.trim())return msg('মালামালের নাম খালি রাখা যাবে না।');const variant=prompt('মডেল/ভ্যারিয়েন্ট লিখুন (না থাকলে খালি রাখুন):',it.variant||'');if(variant===null)return;const {error}=await db.from('inventory_items').update({name:name.trim(),variant:variant.trim()||null}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg('মালামালের তথ্য এডিট হয়নি: '+error.message);msg('মালামালের নাম/মডেল আপডেট হয়েছে।');await loadMaterials();}
+async function deleteMaterialItem(id){const it=materialItems.find(x=>x.id===id);if(!it)return;const [txn,movement]=await Promise.all([db.from('inventory_transactions').select('id',{count:'exact',head:true}).eq('business_id',currentBusiness.id).eq('item_id',id),db.from('stock_movements').select('id',{count:'exact',head:true}).eq('business_id',currentBusiness.id).eq('item_id',id)]);if(txn.error||movement.error)return msg('মালামালের হিসাব যাচাই হয়নি: '+(txn.error||movement.error).message);const txCount=txn.count||0,mvCount=movement.count||0;const warning=`বর্তমান স্টক: ${money(it.quantity||0)} ${it.unit||'pcs'}\nপুরোনো মালামাল লেনদেন: ${txCount}টি\nস্টক পরিবর্তনের ইতিহাস: ${mvCount}টি\n\nডিলিট করলে এই মালামালের সব স্টক ও লেনদেনের ইতিহাসও স্থায়ীভাবে মুছে যাবে।`;if(!confirm('আপনি কি “'+it.name+'” মালামালটি সরাসরি ডিলিট করতে চান?\n\n'+warning+'\nএই কাজ আর ফিরিয়ে আনা যাবে না।'))return;const tx=await db.from('inventory_transactions').delete().eq('business_id',currentBusiness.id).eq('item_id',id);if(tx.error)return msg('মালামালের লেনদেন মুছতে সমস্যা: '+tx.error.message);const mv=await db.from('stock_movements').delete().eq('business_id',currentBusiness.id).eq('item_id',id);if(mv.error)return msg('লেনদেন মুছেছে, কিন্তু স্টক ইতিহাস মুছতে সমস্যা: '+mv.error.message);const result=await db.from('inventory_items').delete().eq('id',id).eq('business_id',currentBusiness.id);if(result.error)return msg('মালামাল ডিলিট হয়নি: '+result.error.message);msg('মালামাল ও তার সব সংশ্লিষ্ট ইতিহাস ডিলিট হয়েছে।');await loadMaterials();await refreshAll();}
+async function createMaterialItem(){const name=$('matItemName').value.trim(),category=$('matCategory').value,variant=$('matVariant').value,unit=$('matUnit').value,qty=Number($('matInitialQty').value||0),buy=Number($('matBuyPrice').value||0);if(!name||!Number.isFinite(qty)||qty<0||!Number.isFinite(buy)||buy<0)return msg('মালামালের নাম ও সঠিক পরিমাণ/মূল্য দিন।');if(materialItems.some(x=>(x.name||'').trim().toLowerCase()===name.toLowerCase()&&(x.category||'')===category&&(x.variant||'')===(variant||'')))return msg('এই নাম, ক্যাটাগরি ও মডেলের মালামাল আগে থেকেই আছে। আগের মালামালটি এডিট করুন বা লেনদেন থেকে স্টক যোগ করুন।');const {data,error}=await db.from('inventory_items').insert({business_id:currentBusiness.id,name,category,variant:variant||null,quantity:0,unit,purchase_price:buy,selling_price:0,track_serial:$('matTrackSerial').checked}).select('id').single();if(error)return msg('মালামাল যোগ হয়নি: '+error.message);if(qty>0){const result=await db.rpc('record_inventory_transaction',{p_business_id:currentBusiness.id,p_item_id:data.id,p_staff_id:null,p_type:'purchase',p_quantity:qty,p_location:null,p_purpose:'প্রাথমিক স্টক',p_description:'মালামাল রেজিস্টারে প্রাথমিক পরিমাণ যোগ',p_serial_number:null,p_mac_address:null,p_customer_id:null});if(result.error){await db.from('inventory_items').delete().eq('id',data.id).eq('business_id',currentBusiness.id);return msg('মালামালের প্রাথমিক স্টক যোগ হয়নি: '+result.error.message+'। মালামালটি তৈরি করা হয়নি।')}}['matItemName','matInitialQty','matBuyPrice'].forEach(id=>$(id).value='');$('matTrackSerial').checked=false;msg('মালামাল সংরক্ষণ হয়েছে।');await loadMaterials();await refreshAll()}
+async function addMaterialStaff(){const name=$('matStaffName').value.trim(),phone=$('matStaffPhone').value.trim()||null;if(!name)return msg('কর্মীর নাম লিখুন।');if(materialStaff.some(x=>(x.name||'').trim().toLowerCase()===name.toLowerCase()&&(x.phone||null)===phone))return msg('এই নাম ও মোবাইল নম্বরের কর্মী আগে থেকেই আছে। তালিকা থেকে আগের কর্মীটি এডিট করুন।');const {error}=await db.from('inventory_staff').insert({business_id:currentBusiness.id,name,phone,note:$('matStaffNote').value.trim()||null,active:true,created_by:currentUser.id});if(error)return msg('কর্মী যোগ হয়নি: '+error.message);['matStaffName','matStaffPhone','matStaffNote'].forEach(id=>$(id).value='');msg('কর্মী যোগ হয়েছে।');await loadMaterials()}
+async function toggleMaterialStaff(id,active){const {error}=await db.from('inventory_staff').update({active}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg('কর্মীর অবস্থা বদলায়নি: '+error.message);msg(active?'কর্মী আবার সক্রিয় হয়েছে।':'কর্মী নিষ্ক্রিয় হয়েছে।');await loadMaterials()}
+function updateMaterialTxnFields(){const type=$('matTxnType').value,staff=$('matTxnStaff');staff.required=['issue','return'].includes(type);$('matSerialFields').style.display='block';$('matTxnPurpose').placeholder=type==='loss'?'হারানো / নষ্ট / চুরির কারণ':'যেমন: নতুন সংযোগ, ONU পরিবর্তন, লাইন মেরামত';}
+function staffItemBalance(staffId,itemId){return materialTransactions.reduce((sum,t)=>{if(t.staff_id!==staffId||t.item_id!==itemId)return sum;const q=Number(t.quantity||0);if(t.transaction_type==='issue')return sum+q;if(['use','return','loss'].includes(t.transaction_type))return sum-q;return sum},0)}
+function renderMaterialBalances(){const rows=[];materialStaff.forEach(st=>materialItems.forEach(it=>{const balance=staffItemBalance(st.id,it.id);if(balance>0)rows.push({staff:st,item:it,balance})}));$('matBalancesList').innerHTML=rows.map(x=>`<div class="material-card"><b>${escapeHtml(x.staff.name)}</b><p>${escapeHtml(x.item.name)} ${x.item.variant?'('+escapeHtml(x.item.variant)+')':''}</p><p>কর্মীর কাছে অবশিষ্ট: <span class="material-balance">${money(x.balance)} ${escapeHtml(x.item.unit||'pcs')}</span></p></div>`).join('')||'<p class="muted">কোনো কর্মীর কাছে বর্তমানে মালামাল বাকি নেই।</p>'}
+async function saveMaterialTransaction(){const type=$('matTxnType').value,itemId=$('matTxnItem').value,staffId=$('matTxnStaff').value||null,qty=Number($('matTxnQty').value),item=materialItems.find(x=>x.id===itemId);if(!itemId||!item)return msg('আগে মালামাল যোগ করুন এবং নির্বাচন করুন।');if(!Number.isFinite(qty)||qty<=0)return msg('সঠিক পরিমাণ দিন।');if(['issue','return'].includes(type)&&!staffId)return msg('এই লেনদেনের জন্য কর্মী নির্বাচন করুন।');if(type==='return'&&staffItemBalance(staffId,itemId)<qty)return msg('কর্মীর কাছে যত মালামাল আছে তার বেশি ফেরত নেওয়া যাবে না।');if(type==='issue'&&Number(item.quantity)<qty)return msg('নিজস্ব স্টকে পর্যাপ্ত মালামাল নেই।');if(['use','loss'].includes(type)&&staffId&&staffItemBalance(staffId,itemId)<qty)return msg('কর্মীর কাছে পর্যাপ্ত মালামাল নেই।');if(['use','loss'].includes(type)&&!staffId&&Number(item.quantity)<qty)return msg('নিজস্ব স্টকে পর্যাপ্ত মালামাল নেই।');const args={p_business_id:currentBusiness.id,p_item_id:itemId,p_staff_id:staffId,p_type:type,p_quantity:qty,p_location:$('matTxnLocation').value.trim()||null,p_purpose:$('matTxnPurpose').value.trim()||null,p_description:$('matTxnDescription').value.trim()||null,p_serial_number:$('matTxnSerial').value.trim()||null,p_mac_address:$('matTxnMac').value.trim()||null,p_customer_id:null};const {error}=await db.rpc('record_inventory_transaction',args);if(error)return msg('লেনদেন সংরক্ষণ হয়নি: '+error.message);['matTxnQty','matTxnLocation','matTxnPurpose','matTxnDescription','matTxnSerial','matTxnMac'].forEach(id=>$(id).value='');msg('মালামালের লেনদেন সংরক্ষণ হয়েছে।');await loadMaterials();await refreshAll()}
+function renderMaterialHistory(){if(!$('matHistoryList'))return;const filter=$('matHistoryFilter').value,rows=materialTransactions.filter(t=>filter==='all'||t.transaction_type===filter);$('matHistoryList').innerHTML=rows.map(t=>{const item=t.inventory_items||materialItems.find(x=>x.id===t.item_id)||{},staff=t.inventory_staff||materialStaff.find(x=>x.id===t.staff_id);return `<div class="material-card"><b class="material-type">${escapeHtml(materialTypes[t.transaction_type]||t.transaction_type)}</b><p><b>${escapeHtml(item.name||'মালামাল')}</b> ${item.variant?'('+escapeHtml(item.variant)+')':''}</p><p>পরিমাণ: <b>${money(t.quantity)} ${escapeHtml(item.unit||'')}</b>${staff?' | কর্মী: '+escapeHtml(staff.name):''}</p><p>লোকেশন: ${escapeHtml(t.location||'উল্লেখ নেই')}</p><p>উদ্দেশ্য: ${escapeHtml(t.purpose||'উল্লেখ নেই')}</p><p>বিবরণ: ${escapeHtml(t.description||'নেই')}</p>${t.serial_number?'<p>Serial: '+escapeHtml(t.serial_number)+'</p>':''}${t.mac_address?'<p>MAC: '+escapeHtml(t.mac_address)+'</p>':''}<p class="muted">${t.created_at?new Date(t.created_at).toLocaleString('bn-BD'):'তারিখ নেই'}</p></div>`}).join('')||'<p class="muted">কোনো লেনদেনের ইতিহাস নেই।</p>'}
+
+/* MAP: corrected touch drawing */
+function initMapPage(){
+ if(!window.L){msg('ম্যাপ লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।');return}
+ if(!mapReady){
+  map=L.map('fiberMap',{tap:true,touchZoom:true,dragging:true}).setView([23.8103,90.4125],13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+  map.on('click',handleMapClick);mapReady=true;
+ }
+ setTimeout(()=>{if(map)map.invalidateSize(true)},350);
+ loadMapData();loadStaffLocations();startStaffRealtime();
+}
+async function loadMapData(){if(!currentBusiness||!map)return;const [r,p]=await Promise.all([db.from('fiber_routes').select('*').eq('business_id',currentBusiness.id),db.from('map_points').select('*').eq('business_id',currentBusiness.id)]);if(r.error||p.error)return msg('ম্যাপের তথ্য লোড হয়নি: '+(r.error||p.error).message);routes=r.data||[];mapPoints=p.data||[];Object.values(routeLayers).forEach(l=>map.removeLayer(l));routeLayers={};Object.values(pointLayers).forEach(l=>map.removeLayer(l));pointLayers={};routes.forEach(route=>{const coords=route.route_geojson?.coordinates||[];if(coords.length<2)return;const line=L.polyline(coords.map(x=>[x[1],x[0]]),{color:route.color||'#2563eb',weight:5}).addTo(map);line.bindPopup(escapeHtml(route.name)+'<br>'+money(route.distance_meters)+' মিটার');routeLayers[route.id]=line});mapPoints.forEach(point=>{const marker=L.circleMarker([point.latitude,point.longitude],{radius:8,color:point.color||'#dc2626',fillColor:point.color||'#dc2626',fillOpacity:.9}).addTo(map);marker.bindPopup(escapeHtml(point.name));pointLayers[point.id]=marker});renderRouteList();renderPointList()}
+function renderRouteList(){const total=routes.reduce((s,r)=>s+Number(r.distance_meters||0),0);$('totalFiberMeters').textContent=money(total);$('routeList').innerHTML=routes.map(r=>`<div class="map-list"><b style="color:${escapeHtml(r.color)}">● ${escapeHtml(r.name)}</b><p>দৈর্ঘ্য: <b>${money(r.distance_meters)} মিটার</b></p><label>লাইনের রং</label><input class="color-input" type="color" value="${escapeHtml(r.color||'#2563eb')}" onchange="changeRouteColor('${r.id}',this.value)"><button class="small" onclick="renameRoute('${r.id}')">নাম এডিট</button><button class="small dark" onclick="editRouteDrawing('${r.id}')">লাইন এডিট</button><button class="small red" onclick="deleteRoute('${r.id}')">ডিলিট</button><button class="small dark" onclick="focusRoute('${r.id}')">ম্যাপে দেখুন</button></div>`).join('')||'<p class="muted">এখনো কোনো ফাইবার লাইন আঁকা হয়নি।</p>'}
+function renderPointList(){$('pointList').innerHTML=mapPoints.map(p=>`<div class="map-list"><b style="color:${escapeHtml(p.color)}">● ${escapeHtml(p.name)}</b><p class="muted">${Number(p.latitude).toFixed(6)}, ${Number(p.longitude).toFixed(6)}</p><label>পয়েন্টের রং</label><input class="color-input" type="color" value="${escapeHtml(p.color||'#dc2626')}" onchange="changePointColor('${p.id}',this.value)"><button class="small" onclick="renamePoint('${p.id}')">নাম এডিট</button><button class="small dark" onclick="movePoint('${p.id}')">অবস্থান এডিট</button><button class="small red" onclick="deletePoint('${p.id}')">ডিলিট</button><button class="small dark" onclick="focusPoint('${p.id}')">ম্যাপে দেখুন</button></div>`).join('')||'<p class="muted">কোনো পয়েন্ট নেই।</p>'}
+function setDrawMode(on){$('drawButton').classList.toggle('draw-active',on);$('drawStatus').textContent=on?'✏️ ড্রয়িং চালু: ম্যাপে প্রতিটি টাচে একটি করে পয়েন্ট যোগ হবে।':'ড্রয়িং মোড বন্ধ।'}
+function startDrawing(){if(!map)return msg('ম্যাপ এখনো প্রস্তুত নয়।');const name=$('routeName').value.trim();if(!name)return msg('আগে ফাইবার লাইনের নাম লিখুন।');drawing=true;addingPoint=false;movingPointId=null;editingRouteId=null;draftCoordinates=[];if(draftLayer){map.removeLayer(draftLayer);draftLayer=null}draftLayer=L.polyline([],{color:$('routeColor').value,weight:5,dashArray:'8,6',interactive:false}).addTo(map);setDrawMode(true);msg('ড্রয়িং চালু হয়েছে। ম্যাপে টাচ করে পয়েন্ট বসান; কমপক্ষে দুইটি পয়েন্ট দিন।');setTimeout(()=>map.invalidateSize(true),100)}
+function editRouteDrawing(id){const route=routes.find(r=>r.id===id);if(!route)return;editingRouteId=id;$('routeName').value=route.name;$('routeColor').value=route.color||'#2563eb';drawing=true;addingPoint=false;movingPointId=null;draftCoordinates=(route.route_geojson?.coordinates||[]).map(x=>[x[1],x[0]]);if(draftLayer)map.removeLayer(draftLayer);draftLayer=L.polyline(draftCoordinates,{color:$('routeColor').value,weight:5,dashArray:'8,6',interactive:false}).addTo(map);setDrawMode(true);updateDraftDistance();if(draftCoordinates.length)map.fitBounds(draftLayer.getBounds(),{padding:[25,25]});msg('লাইন এডিট মোড চালু। ম্যাপে টাচ করলে নতুন পয়েন্ট যোগ হবে।')}
+function handleMapClick(e){if(!map||!e||!e.latlng)return;if(drawing){draftCoordinates.push([e.latlng.lat,e.latlng.lng]);if(draftLayer)draftLayer.setLatLngs(draftCoordinates);updateDraftDistance();msg('পয়েন্ট যোগ হয়েছে ('+draftCoordinates.length+')। আরও জায়গায় টাচ করুন, শেষে সংরক্ষণ চাপুন।');return}if(addingPoint){saveMapPoint(e.latlng);return}if(movingPointId){saveMovedPoint(e.latlng);return}}
+async function finishDrawing(){if(!drawing)return msg('আগে ফাইবার আঁকা শুরু করুন।');if(draftCoordinates.length<2)return msg('কমপক্ষে দুইটি পয়েন্ট দিয়ে লাইন আঁকুন।');const name=$('routeName').value.trim();if(!name)return msg('লাইনের নাম দিন।');const payload={business_id:currentBusiness.id,name,color:$('routeColor').value,route_geojson:{type:'LineString',coordinates:draftCoordinates.map(x=>[x[1],x[0]])},distance_meters:calculateDistance(draftCoordinates),created_by:currentUser.id,updated_at:new Date().toISOString()};const {error}=editingRouteId?await db.from('fiber_routes').update(payload).eq('id',editingRouteId).eq('business_id',currentBusiness.id):await db.from('fiber_routes').insert(payload);if(error)return msg('ফাইবার সংরক্ষণ হয়নি: '+error.message);msg('ফাইবার লাইন সংরক্ষণ হয়েছে।');cancelDrawing();await loadMapData()}
+function cancelDrawing(){drawing=false;editingRouteId=null;draftCoordinates=[];if(draftLayer&&map){map.removeLayer(draftLayer);draftLayer=null}$('draftDistance').textContent='0';setDrawMode(false)}
+function clearDraft(){draftCoordinates=[];if(draftLayer)draftLayer.setLatLngs([]);updateDraftDistance();msg('ড্রাফট খালি করা হয়েছে।')}
+function updateDraftDistance(){$('draftDistance').textContent=money(calculateDistance(draftCoordinates))}
+function calculateDistance(points){let total=0;for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b[0]-a[0]),dLon=rad(b[1]-a[1]),h=Math.sin(dLat/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLon/2)**2;total+=2*R*Math.asin(Math.sqrt(h))}return Math.round(total*100)/100}
+async function renameRoute(id){const r=routes.find(x=>x.id===id);if(!r)return;const name=prompt('নতুন নাম লিখুন:',r.name);if(name===null||!name.trim())return;const {error}=await db.from('fiber_routes').update({name:name.trim()}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg(error.message);msg('নাম পরিবর্তন হয়েছে।');loadMapData()}
+async function changeRouteColor(id,color){const {error}=await db.from('fiber_routes').update({color,updated_at:new Date().toISOString()}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg(error.message);msg('ফাইবারের রং পরিবর্তন হয়েছে।');loadMapData()}
+async function deleteRoute(id){if(!confirm('এই ফাইবার লাইনটি ডিলিট করবেন?'))return;const {error}=await db.from('fiber_routes').delete().eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg('ডিলিট হয়নি: '+error.message);msg('ফাইবার লাইন ডিলিট হয়েছে।');loadMapData()}
+function focusRoute(id){const l=routeLayers[id];if(l)map.fitBounds(l.getBounds(),{padding:[25,25]})}
+function startAddingPoint(){const name=$('pointName').value.trim();if(!name)return msg('পয়েন্টের নাম লিখুন।');cancelDrawing();addingPoint=true;movingPointId=null;msg('পয়েন্ট যোগ মোড চালু। ম্যাপে যেখানে পয়েন্ট বসাতে চান সেখানে টাচ করুন।')}
+function cancelMapAction(){addingPoint=false;movingPointId=null;msg('ম্যাপের কাজ বাতিল হয়েছে।')}
+async function saveMapPoint(latlng){const name=$('pointName').value.trim();if(!name)return msg('পয়েন্টের নাম লিখুন।');const {error}=await db.from('map_points').insert({business_id:currentBusiness.id,name,latitude:latlng.lat,longitude:latlng.lng,color:$('pointColor').value,created_by:currentUser.id});if(error)return msg('পয়েন্ট সংরক্ষণ হয়নি: '+error.message);addingPoint=false;$('pointName').value='';msg('পয়েন্ট যোগ হয়েছে।');await loadMapData()}
+async function renamePoint(id){const p=mapPoints.find(x=>x.id===id);if(!p)return;const name=prompt('পয়েন্টের নতুন নাম:',p.name);if(name===null||!name.trim())return;const {error}=await db.from('map_points').update({name:name.trim()}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg(error.message);msg('পয়েন্টের নাম পরিবর্তন হয়েছে।');loadMapData()}
+async function changePointColor(id,color){const {error}=await db.from('map_points').update({color}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg(error.message);msg('পয়েন্টের রং পরিবর্তন হয়েছে।');loadMapData()}
+async function deletePoint(id){if(!confirm('এই পয়েন্টটি ডিলিট করবেন?'))return;const {error}=await db.from('map_points').delete().eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg(error.message);msg('পয়েন্ট ডিলিট হয়েছে।');loadMapData()}
+function movePoint(id){cancelDrawing();movingPointId=id;addingPoint=false;msg('নতুন অবস্থান নির্ধারণ করতে ম্যাপে টাচ করুন।')}
+async function saveMovedPoint(latlng){const id=movingPointId;const {error}=await db.from('map_points').update({latitude:latlng.lat,longitude:latlng.lng}).eq('id',id).eq('business_id',currentBusiness.id);if(error)return msg(error.message);movingPointId=null;msg('পয়েন্টের অবস্থান পরিবর্তন হয়েছে।');await loadMapData()}
+function focusPoint(id){const l=pointLayers[id];if(l)map.setView(l.getLatLng(),18)}
+function startMyLocation(){if(!navigator.geolocation)return msg('এই ব্রাউজারে GPS সমর্থন নেই।');if(myWatchId!==null)return msg('তোমার GPS ইতিমধ্যে চালু আছে।');$('gpsStatus').textContent='GPS লোকেশন খোঁজা হচ্ছে...';myWatchId=navigator.geolocation.watchPosition(async pos=>{const lat=pos.coords.latitude,lng=pos.coords.longitude,accuracy=pos.coords.accuracy;$('gpsStatus').textContent='GPS চালু | নির্ভুলতা প্রায় '+Math.round(accuracy)+' মিটার';if(!myMarker)myMarker=L.circleMarker([lat,lng],{radius:9,color:'#16a34a',fillColor:'#22c55e',fillOpacity:1}).addTo(map).bindPopup('আমার বর্তমান অবস্থান');else myMarker.setLatLng([lat,lng]);await saveMyLocation(lat,lng,accuracy)},err=>{$('gpsStatus').textContent='GPS সমস্যা: '+err.message;msg('লোকেশন পাওয়া যায়নি। ফোনের Location ও Browser permission চালু করো।')},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+async function saveMyLocation(lat,lng,accuracy){const {error}=await db.from('staff_live_locations').upsert({business_id:currentBusiness.id,user_id:currentUser.id,latitude:lat,longitude:lng,accuracy_meters:accuracy,updated_at:new Date().toISOString()},{onConflict:'business_id,user_id'});if(error)msg('GPS পাওয়া গেছে, কিন্তু ডেটাবেসে সংরক্ষণ হয়নি: '+error.message)}
+function stopMyLocation(){if(myWatchId!==null){navigator.geolocation.clearWatch(myWatchId);myWatchId=null}$('gpsStatus').textContent='GPS বন্ধ করা হয়েছে।'}
+function centerMyLocation(){if(myMarker)map.setView(myMarker.getLatLng(),18);else msg('আগে GPS চালু করুন।')}
+async function loadStaffLocations(){if(!currentBusiness||!map)return;const {data,error}=await db.from('staff_live_locations').select('*').eq('business_id',currentBusiness.id);if(error){$('staffList').textContent='কর্মীদের লোকেশন দেখা যায়নি: '+error.message;return}staffLocations=data||[];Object.values(staffLayers).forEach(l=>map.removeLayer(l));staffLayers={};$('staffList').innerHTML=staffLocations.map(s=>{const marker=L.circleMarker([s.latitude,s.longitude],{radius:8,color:'#7c3aed',fillColor:'#a78bfa',fillOpacity:1}).addTo(map);marker.bindPopup('কর্মী: '+s.user_id+'<br>আপডেট: '+new Date(s.updated_at).toLocaleString('bn-BD'));staffLayers[s.user_id]=marker;return `<div class="item"><b>কর্মী ID:</b> ${escapeHtml(s.user_id)}<p>অবস্থান: ${Number(s.latitude).toFixed(6)}, ${Number(s.longitude).toFixed(6)}</p><p class="muted">সর্বশেষ আপডেট: ${new Date(s.updated_at).toLocaleString('bn-BD')}</p></div>`}).join('')||'<p class="muted">এখনো কোনো কর্মীর লোকেশন পাওয়া যায়নি।</p>'}
+function startStaffRealtime(){if(staffChannel||!currentBusiness)return;staffChannel=db.channel('staff-location-'+currentBusiness.id).on('postgres_changes',{event:'*',schema:'public',table:'staff_live_locations',filter:'business_id=eq.'+currentBusiness.id},()=>loadStaffLocations()).subscribe()}
+function stopStaffRealtime(){if(staffChannel&&db){db.removeChannel(staffChannel);staffChannel=null}}
+window.addEventListener('load',()=>{const u=localStorage.getItem('hk_url'),k=localStorage.getItem('hk_key');if(u&&k){$('url').value=u;$('key').value=k;connect()}});
+</script>
+
+<script>
+(function(){
+  // Layout is part of the HTML structure; keep compatibility with existing app code.
+  window.buildAdminLayout = function(){};
+  function setupAdminMenu(){
+    var sidebar=document.getElementById('hkSidebar');
+    var toggle=document.querySelector('.hk-menu-toggle');
+    var overlay=document.getElementById('hkSidebarOverlay');
+    if(!sidebar || !toggle || toggle.dataset.ready==='1') return;
+    toggle.dataset.ready='1';
+    function closeMenu(){sidebar.classList.remove('open'); if(overlay) overlay.classList.remove('show');}
+    toggle.addEventListener('click',function(){sidebar.classList.toggle('open'); if(overlay) overlay.classList.toggle('show',sidebar.classList.contains('open'));});
+    if(overlay) overlay.addEventListener('click',closeMenu);
+    sidebar.querySelectorAll('.nav button').forEach(function(btn){btn.addEventListener('click',closeMenu);});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setupAdminMenu); else setupAdminMenu();
+  var originalShowPage=window.showPage;
+  if(typeof originalShowPage==='function'){window.showPage=function(id){originalShowPage(id);document.querySelectorAll('#hkSidebar .nav button').forEach(function(b){var a=b.getAttribute('onclick')||'';b.classList.toggle('active',a.indexOf("'"+id+"'")!==-1);});};}
+})();
+</script></body>
+</html>
